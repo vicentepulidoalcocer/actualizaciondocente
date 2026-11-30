@@ -10,7 +10,7 @@ import {
 , Save, ChevronDown } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie,
-  Cell, LineChart, Line, Legend, CartesianGrid
+  Cell, LineChart, Line, Legend, CartesianGrid, LabelList
 } from "recharts";
 
 /* ================================================================
@@ -5679,14 +5679,23 @@ function DashboardAcademico({ db, irA, compacto = false }) {
               <Card className="p-4">
                 <h3 className="font-bold text-sm mb-3">Avance por tipo de entrega</h3>
                 <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={porTipo} margin={{ top: 4, right: 8, left: -18, bottom: 4 }}>
+                  <BarChart data={porTipo} margin={{ top: 22, right: 8, left: -18, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="nombre" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip content={<TooltipAvance recibidoTxt="Recibidas" />} />
                     <Legend formatter={leyendaAvance("Recibidas")} wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="entregadas" stackId="a" fill="#059669" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="pendientes" stackId="a" fill="#e2e8f0" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="pendientes" stackId="a" fill="#e2e8f0" radius={[6, 6, 0, 0]}>
+                      {/* Porcentaje de avance sobre cada barra */}
+                      <LabelList dataKey="pendientes" content={({ x, y, width, index }) => {
+                        const t = porTipo[index]; if (!t) return null;
+                        const total = (t.entregadas || 0) + (t.pendientes || 0);
+                        const pct = total ? Math.round((t.entregadas / total) * 100) : 0;
+                        return <text x={x + width / 2} y={y - 6} textAnchor="middle" fontSize={12} fontWeight={700}
+                          fill={pct === 100 ? "#059669" : "#334155"}>{pct}%</text>;
+                      }} />
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </Card>
