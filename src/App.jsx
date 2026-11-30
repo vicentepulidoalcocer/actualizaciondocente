@@ -735,14 +735,17 @@ const nAsignaciones = (n) => `${n} ${Number(n) === 1 ? "asignación" : "asignaci
    solo a los docentes activos, igual que siempre (sus acuses y su avance
    no cambian). Los nuevos guardan { tipo: "grupos", grupos: [...] } con
    uno o varios de los grupos de GRUPOS_AVISO. */
-const ROLES_JEFE_DEPTO = ["jefe_formacion", "jefe_academico", "jefe_rh",
-  "coord_tutorias", "administrativo"];
+const ROLES_JEFE_DEPTO = ["jefe_formacion", "jefe_academico", "jefe_rh"];
+/* Control Escolar y Tutorías no son jefaturas: son responsables de programas */
+const ROLES_RESPONSABLE = ["administrativo", "coord_tutorias"];
 const GRUPOS_AVISO = [
   { id: "docentes", label: "Docentes", es: (r) => r === "docente" },
   { id: "administrativos", label: "Personal administrativo", es: (r) => r === "personal_administrativo" },
   { id: "jefes", label: "Jefes de departamento", es: (r) => ROLES_JEFE_DEPTO.includes(r) },
+  { id: "responsables", label: "Responsables de programas", es: (r) => ROLES_RESPONSABLE.includes(r) },
 ];
-const esJefeDepto = (r) => ROLES_JEFE_DEPTO.includes(r);
+/* Personal que publica avisos y además los recibe (pestaña “Recibidos”) */
+const esJefeDepto = (r) => ROLES_JEFE_DEPTO.includes(r) || ROLES_RESPONSABLE.includes(r);
 const gruposDeAviso = (aviso) => {
   const d = aviso?.destino || { tipo: "todos" };
   return d.tipo === "grupos" && Array.isArray(d.grupos) ? d.grupos : (d.tipo === "grupos" ? [] : ["docentes"]);
@@ -7374,7 +7377,7 @@ function SelectorDestinatarios({ db, aviso, yoId, onChange }) {
                     <input type="checkbox" className="accent-emerald-600" checked={completo || ids.includes(u.id)}
                       onChange={() => togglePersona(u.id)} />
                     <span className="truncate">{u.nombre}
-                      {g.id === "jefes" && <span className="text-[11px] text-slate-400"> · {NOMBRE_ROL[u.rol]}</span>}
+                      {(g.id === "jefes" || g.id === "responsables") && <span className="text-[11px] text-slate-400"> · {NOMBRE_ROL[u.rol]}</span>}
                     </span>
                   </label>
                 ))}
