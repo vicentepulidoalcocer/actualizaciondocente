@@ -215,7 +215,7 @@ export default function Paec({ db, user }) {
           <Participantes proyecto={proyecto} participantes={participantes} user={user} db={db}
             esAdmin={esAdmin} soloLectura={soloLectura} onCambio={recargar} />
           <ConstanciasParticipacion proyecto={proyecto} participantes={participantes} plan={plan}
-            evidencias={evidencias} user={user} esAdmin={esAdmin} />
+            evidencias={evidencias} user={user} esAdmin={esAdmin} db={db} />
           <PlanProyecto proyecto={proyecto} plan={plan} participantes={participantes} user={user}
             esAdmin={esAdmin} soloLectura={soloLectura} onCambio={recargar} />
           <Evidencias proyecto={proyecto} evidencias={evidencias} urls={urls} user={user} esAdmin={esAdmin}
@@ -507,16 +507,17 @@ function Participantes({ proyecto, participantes, user, db, esAdmin, soloLectura
 /* ---------- Constancias de participación ----------
    La administración puede descargar la de cualquier participante; cada
    docente, la suya. */
-function ConstanciasParticipacion({ proyecto, participantes, plan, evidencias, user, esAdmin }) {
+function ConstanciasParticipacion({ proyecto, participantes, plan, evidencias, user, esAdmin, db }) {
   const [generando, setGenerando] = useState("");
   const personas = useMemo(() => {
     const m = new Map();
     participantes.forEach((p) => {
-      if (!m.has(p.docente_id)) m.set(p.docente_id, { id: p.docente_id, nombre: p.docente_nombre || "Docente", asignaturas: [] });
+      if (!m.has(p.docente_id)) m.set(p.docente_id, { id: p.docente_id, nombre: p.docente_nombre || "Docente",
+        tratamiento: db?.users?.find((u) => u.id === p.docente_id)?.tratamiento || null, asignaturas: [] });
       m.get(p.docente_id).asignaturas.push(p.asignatura.trim());
     });
     return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-  }, [participantes]);
+  }, [participantes, db]);
   const visibles = esAdmin ? personas : personas.filter((p) => p.id === user.id);
   if (!visibles.length) return null;
 
@@ -1250,7 +1251,7 @@ async function generarConstanciaPAEC({ proyecto, persona, actividades, nEvidenci
   doc.text(`La Dirección del ${pl.plantel}, con CCT ${pl.cct}, hace constar que`, W / 2, y, { align: "center", maxWidth: ANCHO });
   y += 13;
   doc.setFont("helvetica", "bold"); doc.setFontSize(17);
-  const nom = doc.splitTextToSize(persona.nombre.toUpperCase(), ANCHO);
+  const nom = doc.splitTextToSize(`${persona.tratamiento ? persona.tratamiento + " " : ""}${persona.nombre}`.toUpperCase(), ANCHO);
   doc.text(nom, W / 2, y, { align: "center" });
   y += nom.length * 7 + 5;
   doc.setDrawColor(...GUINDA); doc.setLineWidth(0.4); doc.line(W / 2 - 50, y - 6, W / 2 + 50, y - 6);
@@ -1289,7 +1290,7 @@ async function generarConstanciaPAEC({ proyecto, persona, actividades, nEvidenci
   // Código QR de verificación junto a la firma
   const folio = await registrarConstancia({
     clave: `paec:${proyecto.id || proyecto.ciclo}:${persona.id}`, tipo: "paec",
-    titularId: persona.id, titular: persona.nombre,
+    titularId: persona.id, titular: `${persona.tratamiento ? persona.tratamiento + " " : ""}${persona.nombre}`,
     detalle: `Participación en el Programa Aula, Escuela y Comunidad con el proyecto «${proyecto.nombre}», ciclo escolar ${proyecto.ciclo}.`,
     datos: { ciclo: proyecto.ciclo, evidencias: nEvidencias || 0 },
   });

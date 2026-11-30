@@ -238,6 +238,11 @@ const SEM_COLORS = { verde: "#2E7D5B", amarillo: "#D9A404", rojo: "#C9463D" };
 const porNombre = (a, b) =>
   (a.nombre || "").localeCompare(b.nombre || "", "es", { sensitivity: "base" });
 
+/* Nombre con su tratamiento (Lic., Ing., Mtra., Dr.…). El tratamiento lo
+   calcula el servidor según el título validado más alto y el sexo de la
+   ficha; si no hay títulos validados, queda solo el nombre. */
+const nombreT = (u) => u ? `${u.tratamiento ? u.tratamiento + " " : ""}${(u.nombre || "").trim()}` : "";
+
 /* Asigna el lugar a cada persona reconociendo los empates: quienes
    tienen el mismo valor comparten lugar, y el siguiente salta según
    cuántos iban empatados (1, 1, 3…), como en los rankings deportivos. */
@@ -2680,7 +2685,7 @@ function RankingEntregas({ db }) {
 
   const exportar = () => {
     const filas = [["Lugar", "Docente", "Área", "Entregas requeridas", "Entregas recibidas", "% de cumplimiento"]];
-    rank.forEach(r => filas.push([r.lugar, r.nombre, r.area || "", r.requeridas, r.entregadas, r.pct + "%"]));
+    rank.forEach(r => filas.push([r.lugar, nombreT(r), r.area || "", r.requeridas, r.entregadas, r.pct + "%"]));
     descargarCSV(`ranking_entregas_${ciclo}`, filas);
   };
 
@@ -2713,7 +2718,7 @@ function RankingEntregas({ db }) {
             return (
               <Card key={pos} className={`p-4 text-center ${pos === 0 ? "ring-2 ring-[#E8871E]" : ""}`}>
                 <div className="text-3xl">{medallas[r.lugar - 1] || "🏅"}</div>
-                <div className="font-bold text-sm mt-1 truncate">{r.nombre}</div>
+                <div className="font-bold text-sm mt-1 truncate">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">
                   {r.area || "Sin área"}{r.empatado ? " · empatado" : ""}
                 </div>
@@ -2731,7 +2736,7 @@ function RankingEntregas({ db }) {
             <div key={r.id} className="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
               <span className="w-6 text-sm font-bold text-slate-400">{r.lugar}</span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{r.nombre}</div>
+                <div className="text-sm font-medium truncate">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">{r.entregadas} de {r.requeridas} entregas{r.indeterminado && " · algunos requisitos por definir"}</div>
               </div>
               <div className="w-28">
@@ -2765,7 +2770,7 @@ function RankingGeneral({ db, user }) {
   const exportar = () => {
     const filas = [["Lugar", "Docente", "Área", "Horas de capacitación", "% capacitación",
       "Entregas recibidas", "Entregas requeridas", "% entregas", "Puntaje general"]];
-    rank.forEach(r => filas.push([r.lugar, r.nombre, r.area || "", r.horas, r.pctCap + "%",
+    rank.forEach(r => filas.push([r.lugar, nombreT(r), r.area || "", r.horas, r.pctCap + "%",
       r.av?.entregadas ?? "", r.av?.requeridas ?? "", r.pctEnt === null ? "sin asignación" : r.pctEnt + "%", r.puntos]));
     descargarCSV(`ranking_general_${ciclo}_${periodo}`, filas);
   };
@@ -2840,7 +2845,7 @@ function RankingGeneral({ db, user }) {
           return (
             <Card key={pos} className={`p-4 text-center ${r.id === user.id ? "ring-2 ring-[#E8871E]" : ""}`}>
               <div className="text-3xl">{medallas[r.lugar - 1] || "🏅"}</div>
-              <div className="font-bold text-sm mt-1 truncate">{r.nombre}</div>
+              <div className="font-bold text-sm mt-1 truncate">{nombreT(r)}</div>
               <div className="text-2xl font-bold text-[#1a2340] mt-2">{r.puntos}</div>
               <div className="text-[11px] text-slate-500">
                 {r.horas} h · {r.pctEnt === null ? "sin asignación" : r.pctEnt + "% entregas"}
@@ -2857,7 +2862,7 @@ function RankingGeneral({ db, user }) {
             <div key={r.id} className={`flex items-center gap-3 py-2 border-b border-slate-100 last:border-0 ${r.id === user.id ? "bg-amber-50 -mx-4 px-4" : ""}`}>
               <span className="w-6 text-sm font-bold text-slate-400">{r.lugar}</span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{r.nombre}</div>
+                <div className="text-sm font-medium truncate">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">{r.horas} h de capacitación · {r.pctEnt === null ? "sin asignación" : `${r.entregadas ?? r.av?.entregadas ?? 0} de ${r.av?.requeridas ?? 0} entregas`}</div>
               </div>
               <span className="text-sm font-bold text-[#1a2340]">{r.puntos}</span>
@@ -2908,7 +2913,7 @@ function Ranking({ db, user }) {
               {orden.map(i => podio[i] && (
                 <div key={podio[i].id} className="flex flex-col items-center flex-1 max-w-[160px]">
                   <div className="text-3xl mb-1">{medallas[podio[i].lugar - 1] || "🏅"}</div>
-                  <div className="text-white text-sm font-bold text-center leading-tight mb-0.5">{podio[i].nombre}</div>
+                  <div className="text-white text-sm font-bold text-center leading-tight mb-0.5">{nombreT(podio[i])}</div>
                   <div className="text-[#E8871E] text-xs font-bold mb-2">
                     {podio[i].horas} horas{podio[i].empatado ? " · empatado" : ""}
                   </div>
@@ -2928,7 +2933,7 @@ function Ranking({ db, user }) {
               <span className="w-8 text-center font-bold text-slate-400" style={{fontFamily:"'Archivo', sans-serif"}}>{r.lugar}</span>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium truncate">
-                  {r.nombre}
+                  {nombreT(r)}
                   {r.id === user.id && <span className="text-[10px] text-[#E8871E] font-bold ml-1.5">TÚ</span>}
                   {r.empatado && <span className="text-[10px] text-slate-400 font-semibold ml-1.5">empatado</span>}
                 </div>
@@ -7963,7 +7968,11 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
         }
         await mutar(d => {
           const u = d.users.find(x => x.id === e.id);
-          Object.assign(u, { nombre: e.nombre, email: e.email.trim(), area: e.area, asignaturas: e.asignaturas });
+          Object.assign(u, { nombre: e.nombre, email: e.email.trim(), area: e.area, asignaturas: e.asignaturas, sexo: e.sexo || "" });
+          // El tratamiento se recalcula en el servidor; aquí solo se ajusta el género para verlo al momento
+          const fem = e.sexo === "M";
+          if (/^Mtr[oa]\.$/.test(u.tratamiento || "")) u.tratamiento = fem ? "Mtra." : "Mtro.";
+          if (/^Dra?\.$/.test(u.tratamiento || "")) u.tratamiento = fem ? "Dra." : "Dr.";
         });
       } else {
         // Crea la cuenta real (correo + contraseña) mediante la función Edge
@@ -7973,8 +7982,8 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
         });
         await mutar(d => {
           const u = d.users.find(x => x.id === creado.id);
-          if (u) Object.assign(u, { nombre: e.nombre, area: e.area || "", asignaturas: e.asignaturas || "", creadoEn: ahora() });
-          else d.users.push({ id: creado.id, nombre: e.nombre, email: e.email.trim(), rol: "docente", area: e.area || "", asignaturas: e.asignaturas || "", activo: true, creadoEn: ahora() });
+          if (u) Object.assign(u, { nombre: e.nombre, area: e.area || "", asignaturas: e.asignaturas || "", sexo: e.sexo || "", creadoEn: ahora() });
+          else d.users.push({ id: creado.id, nombre: e.nombre, email: e.email.trim(), rol: "docente", area: e.area || "", asignaturas: e.asignaturas || "", sexo: e.sexo || "", activo: true, creadoEn: ahora() });
           registrarActividad(d, `Se dio de alta al docente ${e.nombre}.`);
         });
       }
@@ -8030,7 +8039,7 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
               <div className="flex items-center gap-3 basis-full sm:basis-auto sm:flex-1 min-w-0">
                 <div className="w-9 h-9 rounded-full bg-[#1a2340] text-white flex items-center justify-center text-sm font-bold shrink-0">{u.nombre.split(" ").map(p=>p[0]).slice(0,2).join("")}</div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium break-words sm:truncate">{u.nombre} {!u.activo && <span className="text-[10px] font-bold text-rose-500">DESACTIVADO</span>}</div>
+                  <div className="text-sm font-medium break-words sm:truncate">{nombreT(u)} {!u.activo && <span className="text-[10px] font-bold text-rose-500">DESACTIVADO</span>}</div>
                   <div className="text-xs text-slate-500 truncate">{u.email}</div>
                   <div className="text-xs text-slate-500 truncate">{u.area || "Sin área"} · Expediente {exp.pct}%</div>
                 </div>
@@ -8059,6 +8068,11 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
             <Campo label="Nombre completo"><input className={inputCls} value={editando.nombre} onChange={e => setEditando({ ...editando, nombre: e.target.value })} /></Campo>
             <Campo label="Correo institucional"><input className={inputCls} type="email" value={editando.email} onChange={e => setEditando({ ...editando, email: e.target.value })} /></Campo>
             <Campo label="Área o academia"><input className={inputCls} value={editando.area || ""} onChange={e => setEditando({ ...editando, area: e.target.value })} /></Campo>
+            <Campo label="Sexo (para Mtro./Mtra., Dr./Dra.)">
+              <select className={inputCls} value={editando.sexo || ""} onChange={e => setEditando({ ...editando, sexo: e.target.value })}>
+                <option value="">Sin indicar</option><option value="H">Hombre</option><option value="M">Mujer</option>
+              </select>
+            </Campo>
             <Campo label="Asignatura(s) que imparte"><input className={inputCls} value={editando.asignaturas || ""} onChange={e => setEditando({ ...editando, asignaturas: e.target.value })} /></Campo>
             <Campo label={editando.id ? "Nueva contraseña (opcional)" : "Contraseña inicial"}><input className={inputCls} value={editando.nuevaPass} onChange={e => setEditando({ ...editando, nuevaPass: e.target.value })} placeholder={editando.id ? "Dejar en blanco para no cambiar" : "docente123"} /></Campo>
           </div>
@@ -8568,7 +8582,7 @@ function ExpedienteIntegral({ db, docenteId, mutar, user, volver }) {
       <Card className="p-5 flex flex-wrap items-center gap-4">
         <div className="w-14 h-14 rounded-2xl bg-[#1a2340] text-white flex items-center justify-center text-xl font-bold">{d.nombre.split(" ").map(p=>p[0]).slice(0,2).join("")}</div>
         <div className="flex-1 min-w-[200px]">
-          <h2 className="text-lg font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>{d.nombre}</h2>
+          <h2 className="text-lg font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>{nombreT(d)}</h2>
           <p className="text-sm text-slate-500">{d.area || "Sin área"} · {d.asignaturas || "Sin asignaturas"} · {d.email}</p>
         </div>
         <div className="text-center px-4"><div className="text-xl font-bold">{exp.pct}%</div><div className="text-[11px] text-slate-400">Expediente</div></div>

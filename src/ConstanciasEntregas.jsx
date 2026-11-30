@@ -67,6 +67,8 @@ const cargarLogo = () => {
   }
   return promesaLogo;
 };
+/* Nombre con tratamiento (Lic., Ing., Mtra., Dr.…), calculado en el servidor */
+const conTrat = (u) => `${u?.tratamiento ? u.tratamiento + " " : ""}${(u?.nombre || "").trim()}`;
 const limpio = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "").slice(0, 50);
 
 async function pdfDocente({ docente, rev, ciclo, periodo, h }) {
@@ -110,7 +112,7 @@ async function pdfDocente({ docente, rev, ciclo, periodo, h }) {
     // Código QR de verificación (el registro se conserva aunque se borren los archivos del semestre)
     const folio = await registrarConstancia({
       clave: `entregas:${docente.id}:${ciclo}:${periodo}`, tipo: "entregas",
-      titularId: docente.id, titular: docente.nombre,
+      titularId: docente.id, titular: conTrat(docente),
       detalle: `Cumplimiento de entregas académicas del semestre ${semestre} (${rev.ent} de ${rev.req} documentos requeridos).`,
       datos: { ciclo, periodo, entregados: rev.ent, requeridos: rev.req },
     });
@@ -129,7 +131,7 @@ async function pdfDocente({ docente, rev, ciclo, periodo, h }) {
     doc.setTextColor(...TXT); doc.setFontSize(11);
     doc.text("La Jefatura Académica y de Competencias Docentes del plantel hace constar que", W / 2, 222, { align: "center" });
     doc.setFont("helvetica", "bold"); doc.setFontSize(17);
-    const nom = doc.splitTextToSize(docente.nombre.toUpperCase(), W - 2 * M);
+    const nom = doc.splitTextToSize(conTrat(docente).toUpperCase(), W - 2 * M);
     doc.text(nom, W / 2, 252, { align: "center" });
     y = 252 + nom.length * 20;
     doc.setDrawColor(...AMARILLO); doc.setLineWidth(1.2); doc.line(W / 2 - 130, y - 12, W / 2 + 130, y - 12);
@@ -149,7 +151,7 @@ async function pdfDocente({ docente, rev, ciclo, periodo, h }) {
       startY: 172, theme: "plain", margin: { left: M, right: M },
       styles: { font: "helvetica", fontSize: 9.5, textColor: TXT, cellPadding: { top: 3, bottom: 3, left: 0, right: 6 } },
       columnStyles: { 0: { fontStyle: "bold", textColor: GRIS, cellWidth: 92 } },
-      body: [["Docente:", docente.nombre], ["Avance:", `${rev.ent} de ${rev.req} documentos requeridos (${rev.pct}%)${rev.indeterminado ? " · hay requisitos por definir" : ""}`]],
+      body: [["Docente:", conTrat(docente)], ["Avance:", `${rev.ent} de ${rev.req} documentos requeridos (${rev.pct}%)${rev.indeterminado ? " · hay requisitos por definir" : ""}`]],
     });
     y = doc.lastAutoTable.finalY + 6;
     doc.setTextColor(...ROJO); doc.setFont("helvetica", "bold"); doc.setFontSize(9);
@@ -319,7 +321,7 @@ export default function ConstanciasEntregas({ db, h }) {
                     <button className="flex items-center gap-2 basis-full sm:basis-auto sm:flex-1 min-w-0 text-left" onClick={() => setAbierto(ab ? null : f.docente.id)}>
                       {ab ? <ChevronDown size={15} className="text-slate-400 shrink-0" /> : <ChevronRight size={15} className="text-slate-400 shrink-0" />}
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold break-words">{f.docente.nombre}</span>
+                        <span className="block text-sm font-semibold break-words">{conTrat(f.docente)}</span>
                         <span className="block text-xs text-slate-500">{f.rev.ent} de {f.rev.req} documentos · {f.rev.pct}%{f.rev.indeterminado ? " · requisitos por definir" : ""}</span>
                       </span>
                     </button>

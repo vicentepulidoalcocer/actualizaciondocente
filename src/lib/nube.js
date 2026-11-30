@@ -56,7 +56,8 @@ const aplanarAcuse = (a) => ({
 });
 
 const filaPerfil = (u) => {
-  const { id, email, rol, activo, _publico, ...data } = u;
+  // "tratamiento" (Lic., Mtra., Dr.…) lo calcula el servidor: nunca se guarda
+  const { id, email, rol, activo, _publico, tratamiento, ...data } = u;
   return { id, email, activo, data };
 };
 
@@ -133,7 +134,7 @@ export async function cargarTodo(uid) {
                programas: [], asignaciones: [], entregas: [], calendarios: [], config };
 
   if (esStaff) {
-    const [pf, ce, gr, co, no, ac, lo, av, aq, pr, asg, en, cal, asgPub, enPub] = await Promise.all([
+    const [pf, ce, gr, co, no, ac, lo, av, aq, pr, asg, en, cal, asgPub, enPub, trat] = await Promise.all([
       todasLasFilas("perfiles", "*"),
       todasLasFilas("certs", "data"),
       todasLasFilas("grados", "data"),
@@ -149,9 +150,13 @@ export async function cargarTodo(uid) {
       todasLasFilas("calendarios", "data"),
       todasLasFilas("asignaciones_ranking", "*"),
       todasLasFilas("entregas_ranking", "*"),
+      todasLasFilas("publico_docentes", "id, tratamiento"),
     ]);
     for (const r of [pf, ce, gr, co, no, ac, lo, av, aq, pr, asg, en, cal, asgPub, enPub]) lanzar(r.error, "No se pudieron cargar los datos");
-    db.users = pf.data.map(aplanarPerfil);
+    // Tratamiento (Lic., Ing., Mtra., Dr.…) calculado en el servidor a partir de los títulos validados.
+    // Si la consulta fallara, los nombres simplemente salen sin tratamiento.
+    const tratDe = new Map((trat.error ? [] : trat.data).map((t) => [t.id, t.tratamiento]));
+    db.users = pf.data.map((p) => ({ ...aplanarPerfil(p), tratamiento: tratDe.get(p.id) || null }));
     db.certs = ce.data.map((r) => r.data);
     db.grados = gr.data.map((r) => r.data);
     db.comp = co.data.map((r) => r.data);
@@ -193,7 +198,8 @@ export async function cargarTodo(uid) {
     ]);
     for (const r of [pub, horas, ce, gr, co, no, lo, av, aq, pr, asg, en, cal, asgPub, enPub]) lanzar(r.error, "No se pudieron cargar los datos");
     db.users = pub.data.map((p) =>
-      p.id === uid ? yo : { id: p.id, nombre: p.nombre || "Docente", rol: p.rol, activo: p.activo, _publico: true }
+      p.id === uid ? { ...yo, tratamiento: p.tratamiento || null }
+        : { id: p.id, nombre: p.nombre || "Docente", rol: p.rol, activo: p.activo, tratamiento: p.tratamiento || null, _publico: true }
     );
     if (!db.users.some((u) => u.id === uid)) db.users.push(yo);
     db.certs = ce.data.map((r) => r.data);
