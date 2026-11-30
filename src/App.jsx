@@ -5689,7 +5689,8 @@ function DashboardAcademico({ db, irA, compacto = false }) {
             </Card>
           </div>
 
-          <Card className="p-4">
+          {/* En el Dashboard de la Dirección (compacto) no se muestra */}
+          {!compacto && <Card className="p-4">
             <h3 className="font-bold text-sm mb-3">Avance por docente</h3>
             <ResponsiveContainer width="100%" height={Math.max(220, filas.length * 26)}>
               <BarChart data={filas.map(f => ({
@@ -5707,7 +5708,7 @@ function DashboardAcademico({ db, irA, compacto = false }) {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </Card>
+          </Card>}
 
           <AvanceDetallado db={db} filas={filas} ciclo={cicloSel}
             periodo={periodoSel} irA={irA} />
