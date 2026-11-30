@@ -141,11 +141,11 @@ const enRango = (hoy, desde, hasta) => {
   return desde <= hasta ? (hoy >= desde && hoy <= hasta) : (hoy >= desde || hoy <= hasta);
 };
 
-/* Fechas efectivas de un tema: las ajustables pueden venir de la
-   configuración guardada por la administración. */
+/* Fechas efectivas de un tema: si la administración les puso fechas
+   propias, mandan esas; si no, las de la lista de arriba. */
 export const fechasDe = (tema, cfgTema) => {
   const propias = cfgTema?.fechas?.[tema.id];
-  return tema.ajustable && propias ? propias : { desde: tema.desde, hasta: tema.hasta };
+  return propias ? propias : { desde: tema.desde, hasta: tema.hasta };
 };
 
 /* Devuelve el tema activo o null. Si dos coinciden, gana el primero
@@ -359,27 +359,27 @@ export function ConfigTemas({ config, mutar }) {
               <div key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
                 <span className="w-6 text-center" aria-hidden="true">{t.adorno}</span>
                 <span className="flex-1 min-w-[160px] font-medium">{t.nombre}</span>
-                {t.ajustable ? (
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <input type="date" className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                      value={f.desde ? `${anio}-${f.desde}` : ""}
-                      onChange={e => ponerFecha(t.id, "desde", e.target.value)} />
-                    <span className="text-slate-400">al</span>
-                    <input type="date" className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                      value={f.hasta ? `${anio}-${f.hasta}` : ""}
-                      onChange={e => ponerFecha(t.id, "hasta", e.target.value)} />
-                  </span>
-                ) : (
-                  <span className="text-xs text-slate-500">
-                    {f.desde === f.hasta ? fechaLarga(f.desde) : `${fechaLarga(f.desde)} al ${fechaLarga(f.hasta)}`}
-                  </span>
-                )}
+                <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <input type="date" className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+                    value={f.desde ? `${anio}-${f.desde}` : ""}
+                    onChange={e => ponerFecha(t.id, "desde", e.target.value)} />
+                  <span className="text-slate-400">al</span>
+                  <input type="date" className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+                    value={f.hasta ? `${anio}-${f.hasta}` : ""}
+                    onChange={e => ponerFecha(t.id, "hasta", e.target.value)} />
+                  {/* Las fechas tradicionales se pueden volver a las de siempre */}
+                  {!t.ajustable && c.fechas?.[t.id] && (
+                    <button className="text-[11px] text-slate-400 hover:text-slate-700 hover:underline ml-1"
+                      title={`Volver a: ${t.desde === t.hasta ? fechaLarga(t.desde) : `${fechaLarga(t.desde)} al ${fechaLarga(t.hasta)}`}`}
+                      onClick={() => cambiar(x => { delete x.fechas[t.id]; })}>Restablecer</button>
+                  )}
+                </span>
               </div>
             );
           })}
         </div>
         <p className="text-[11px] text-slate-400 mt-1.5">
-          Las fechas con calendario cambian cada ciclo; ajústalas cuando conozcas las del año.
+          Puedes cambiar las fechas de cualquier tema; “Restablecer” regresa a las de siempre.
           El año no importa: se repiten cada año en el mismo día y mes.
           El aniversario no aparece hasta que le pongas fecha.
         </p>
