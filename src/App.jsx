@@ -1195,6 +1195,7 @@ export default function App() {
   const nav = user.rol === "admin" ? [
     { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
+    { id: "calendario", label: "Calendarios", icono: CalendarDays },
     { id: "g_formacion", label: "Formación Docente", icono: Award, hijos: [
       { id: "validaciones", label: "Validaciones", icono: FileCheck, badge: pendValidacion },
       { id: "exp_incompletos", label: "Expedientes incompletos", icono: FolderOpen },
@@ -1203,7 +1204,6 @@ export default function App() {
       { id: "ranking", label: "Ranking de capacitación", icono: Trophy },
     ]},
     { id: "g_academico", label: "Académico y Competencias", icono: BookOpen, hijos: [
-      { id: "calendario", label: "Calendarios", icono: CalendarDays },
       { id: "programas", label: "Programas de Estudio", icono: BookOpen },
       { id: "asignaciones", label: "Asignaciones", icono: FolderOpen },
       { id: "ranking_entregas", label: "Ranking de entregas", icono: Trophy },
