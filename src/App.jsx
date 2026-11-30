@@ -1785,11 +1785,6 @@ function DashboardAdmin({ db, irA }) {
     { name: "En proceso", value: docentes.filter(d => { const p = 100 * horasValidadas(db, d.id, ciclo) / metaDe(db, d.id); return p >= db.config.semAmarillo && p < db.config.semVerde; }).length, color: SEM_COLORS.amarillo },
     { name: "Bajo cumplimiento", value: docentes.filter(d => { const p = 100 * horasValidadas(db, d.id, ciclo) / metaDe(db, d.id); return p < db.config.semAmarillo; }).length, color: SEM_COLORS.rojo },
   ].filter(x => x.value > 0);
-  const porCiclo = {};
-  db.certs.filter(c => c.estado === "validada" && c.ciclo).forEach(c => {
-    porCiclo[c.ciclo] = (porCiclo[c.ciclo] || 0) + (Number(c.datos.horas) || 0);
-  });
-  const evolucion = Object.entries(porCiclo).sort().map(([anio, horas]) => ({ anio, horas }));
 
   return (
     <div className="space-y-5">
@@ -1842,30 +1837,9 @@ function DashboardAdmin({ db, irA }) {
           </ResponsiveContainer>}
         </Card>
         <CapacitacionPorCurso db={db} certs={certs} irA={irA} />
-        <Card className="p-4 lg:col-span-2">
-          <h3 className="font-bold text-sm mb-3">Evolución de horas de capacitación por ciclo escolar (histórico)</h3>
-          {evolucion.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">Aún no hay historial.</p> :
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={evolucion}><CartesianGrid strokeDasharray="3 3" stroke="#e5e9f0" />
-              <XAxis dataKey="anio" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip />
-              <Line type="monotone" dataKey="horas" stroke="#1a2340" strokeWidth={2.5} dot={{ fill: "#E8871E", r: 4 }} /></LineChart>
-          </ResponsiveContainer>}
-        </Card>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="font-bold text-sm">Actividad reciente</h3>
-            <button className="text-xs text-indigo-600 font-semibold" onClick={() => irA("bitacora")}>Ver todo</button>
-          </div>
-          {db.activity.slice(0, 6).map(a => (
-            <div key={a.id} className="py-2 border-b border-slate-100 last:border-0 text-sm text-slate-700">
-              {a.texto}<span className="block text-[11px] text-slate-400">{new Date(a.fecha).toLocaleString("es-MX")}</span>
-            </div>
-          ))}
-          {db.activity.length === 0 && <p className="text-sm text-slate-400 py-4">La actividad de la escuela aparecerá aquí.</p>}
-        </Card>
+      <div>
         <Card className="p-4">
           <h3 className="font-bold text-sm mb-2">Semáforo de docentes · ciclo {ciclo === "historico" ? "histórico" : ciclo}</h3>
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
