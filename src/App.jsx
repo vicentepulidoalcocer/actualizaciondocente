@@ -736,7 +736,7 @@ const nAsignaciones = (n) => `${n} ${Number(n) === 1 ? "asignación" : "asignaci
    no cambian). Los nuevos guardan { tipo: "grupos", grupos: [...] } con
    uno o varios de los grupos de GRUPOS_AVISO. */
 const ROLES_JEFE_DEPTO = ["jefe_formacion", "jefe_academico", "jefe_rh",
-  "coord_tutorias", "administrativo", "coord_baetam"];
+  "coord_tutorias", "administrativo"];
 const GRUPOS_AVISO = [
   { id: "docentes", label: "Docentes", es: (r) => r === "docente" },
   { id: "administrativos", label: "Personal administrativo", es: (r) => r === "personal_administrativo" },
@@ -1230,7 +1230,6 @@ export default function App() {
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
   ] : user.rol === "coord_baetam" ? [
     { id: "asistencia_baetam", label: "Asistencia BAETAM", icono: ScanLine },
-    { id: "avisos", label: "Avisos", icono: Megaphone },
   ] : user.rol === "administrativo" ? [
     { id: "asistencia", label: "Asistencia (QR)", icono: ScanLine },
     { id: "finanzas", label: "Finanzas", icono: TrendingUp },
@@ -1307,10 +1306,11 @@ export default function App() {
             {busqueda.trim() && <Buscador db={db} user={user} q={busqueda} irA={irA} cerrar={() => setBusqueda("")} />}
           </div>
           )}
-          <button data-campana-notifs className="relative p-2 rounded-lg hover:bg-white/10" onClick={() => { setVerNotifs(v => !v); if (!verNotifs) marcarLeidas(); }}>
+          {/* Coordinación BAETAM no recibe avisos ni notificaciones */}
+          {user.rol !== "coord_baetam" && <button data-campana-notifs className="relative p-2 rounded-lg hover:bg-white/10" onClick={() => { setVerNotifs(v => !v); if (!verNotifs) marcarLeidas(); }}>
             <Bell size={19} />
             {noLeidas > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E8871E] text-[10px] font-bold flex items-center justify-center">{noLeidas}</span>}
-          </button>
+          </button>}
           <div className="hidden md:block text-right leading-tight">
             <div className="text-sm font-semibold">{user.nombre}</div>
             <div className="text-[11px] text-slate-300">{user.rol === "docente" ? (user.area || "Docente") : NOMBRE_ROL[user.rol]}</div>
@@ -1385,7 +1385,7 @@ export default function App() {
           )}
           {pagina === "ranking_general" && esRolComunicador(user.rol) && <RankingGeneral db={db} user={user} />}
           {pagina === "logros" && <Logros db={db} user={user} />}
-          {pagina === "avisos" && (esRolComunicador(user.rol) && user.rol !== "coord_baetam" && user.rol !== "jefe_rh"
+          {pagina === "avisos" && user.rol !== "coord_baetam" && (esRolComunicador(user.rol) && user.rol !== "jefe_rh"
             ? <Avisos db={db} user={user} mutar={mutar} recargar={() => recargar(user.id)} />
             : <MisAvisos db={db} user={user} recargar={() => recargar(user.id)} />)}
           {pagina === "asistencia" && esRolControlEscolar(user.rol) && (
