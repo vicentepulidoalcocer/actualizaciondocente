@@ -128,6 +128,17 @@ export const TEMAS = [
     adorno: "🎓", mensaje: "¡Felicidades, generación! Cerramos un ciclo más con orgullo.",
     lluvia: ["🎓", "✨"],
   },
+  {
+    // Tema de fiesta, sin fecha: se usa como "Tema fijo" o poniéndole fechas
+    id: "neon", nombre: "Neón (modo fiesta)", ajustable: true,
+    desde: "", hasta: "",
+    fondo: "linear-gradient(90deg,#0b0019,#2a0050 45%,#001b3d)",
+    colorActivo: "linear-gradient(90deg,#ff00d4,#8b5cf6 50%,#00e5ff)",
+    franja: "linear-gradient(90deg,#ff00d4,#00e5ff,#39ff14,#ffe600,#ff00d4)",
+    adorno: "🪩", mensaje: "¡Modo neón activado! Que brille el CBTA 291.",
+    lluvia: ["⚡", "✨", "💜", "💚", "🪩", "🎶"],
+    neon: true,
+  },
 ];
 
 const POR_ID = Object.fromEntries(TEMAS.map(t => [t.id, t]));
@@ -163,15 +174,57 @@ export function temaActivo(config, fecha = new Date()) {
    vacías y todo conserva su color original. */
 export const variablesTema = (tema) => tema ? {
   "--fondo-tema": tema.fondo,
-  "--color-tema": tema.fondo,
+  "--color-tema": tema.colorActivo || tema.fondo,
 } : {};
+
+/* Efectos del tema neón: brillo en la barra, franja que corre y colores
+   que van cambiando. Solo en la barra superior, el menú y el mensaje de
+   bienvenida; se apaga si el equipo pidió reducir animaciones. */
+const CSS_NEON = `
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes neon-tono { to { filter: hue-rotate(360deg); } }
+    @keyframes neon-corre { to { background-position: 300% 0; } }
+    @keyframes neon-late { 0%,100% { box-shadow: 0 0 6px #ff00d4, 0 0 14px #00e5ff; } 50% { box-shadow: 0 0 12px #39ff14, 0 0 24px #ff00d4; } }
+    header.tema-neon { animation: neon-tono 8s linear infinite; }
+    .franja-neon { background-size: 300% 100% !important; animation: neon-corre 3s linear infinite; }
+    .tema-neon-activo { animation: neon-late 1.6s ease-in-out infinite; }
+  }
+  header.tema-neon { text-shadow: 0 0 6px rgba(255,0,212,.9), 0 0 14px rgba(0,229,255,.7); }
+  .franja-neon { height: 6px !important; box-shadow: 0 0 12px #ff00d4, 0 0 22px #00e5ff; }
+`;
 
 /* ---------- Adornos del marco ------------------------------------ */
 
 /* Franja delgada de colores debajo de la barra superior */
 export const FranjaTema = ({ tema }) => tema ? (
-  <div aria-hidden="true" className="absolute left-0 right-0 bottom-0 h-1" style={{ background: tema.franja }} />
+  <>
+    {tema.neon && <EfectoNeon />}
+    <div aria-hidden="true" className={`absolute left-0 right-0 bottom-0 h-1 ${tema.neon ? "franja-neon" : ""}`} style={{ background: tema.franja }} />
+  </>
 ) : null;
+
+/* Marca la barra superior y el botón activo del menú para los efectos
+   neón, y quita la marca en cuanto el tema cambia. */
+function EfectoNeon() {
+  useEffect(() => {
+    const marcar = () => {
+      document.querySelector("header")?.classList.add("tema-neon");
+      document.querySelectorAll("nav button, aside button").forEach(b => {
+        const activo = (b.getAttribute("style") || "").includes("--color-tema");
+        b.classList.toggle("tema-neon-activo", activo);
+      });
+    };
+    marcar();
+    const obs = new MutationObserver(marcar);
+    obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style"], childList: true });
+    return () => {
+      obs.disconnect();
+      document.querySelector("header")?.classList.remove("tema-neon");
+      document.querySelectorAll(".tema-neon-activo").forEach(b => b.classList.remove("tema-neon-activo"));
+    };
+  }, []);
+  return <style>{CSS_NEON}</style>;
+}
 
 /* Adorno junto al logo */
 export const AdornoTema = ({ tema }) => tema ? (
@@ -381,7 +434,7 @@ export function ConfigTemas({ config, mutar }) {
         <p className="text-[11px] text-slate-400 mt-1.5">
           Puedes cambiar las fechas de cualquier tema; “Restablecer” regresa a las de siempre.
           El año no importa: se repiten cada año en el mismo día y mes.
-          El aniversario no aparece hasta que le pongas fecha.
+          El aniversario y el tema Neón no aparecen hasta que les pongas fecha (o elige el Neón como “Tema fijo”).
         </p>
       </div>
     </div>
