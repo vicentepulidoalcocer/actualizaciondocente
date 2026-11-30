@@ -2718,9 +2718,9 @@ function RankingEntregas({ db }) {
             const r = podio[pos];
             if (!r) return <div key={pos} />;
             return (
-              <Card key={pos} className={`p-4 text-center ${pos === 0 ? "ring-2 ring-[#E8871E]" : ""}`}>
+              <Card key={pos} className={`p-2.5 sm:p-4 text-center ${pos === 0 ? "ring-2 ring-[#E8871E]" : ""}`}>
                 <div className="text-3xl">{medallas[r.lugar - 1] || "🏅"}</div>
-                <div className="font-bold text-sm mt-1 truncate">{nombreT(r)}</div>
+                <div className="font-bold text-[13px] sm:text-sm mt-1 leading-tight break-words">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">
                   {r.area || "Sin área"}{r.empatado ? " · empatado" : ""}
                 </div>
@@ -2738,7 +2738,7 @@ function RankingEntregas({ db }) {
             <div key={r.id} className="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
               <span className="w-6 text-sm font-bold text-slate-400">{r.lugar}</span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{nombreT(r)}</div>
+                <div className="text-sm font-medium leading-snug break-words">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">{r.entregadas} de {r.requeridas} entregas{r.indeterminado && " · algunos requisitos por definir"}</div>
               </div>
               <div className="w-28">
@@ -2845,9 +2845,9 @@ function RankingGeneral({ db, user }) {
           const r = podio[pos];
           if (!r) return <div key={pos} />;
           return (
-            <Card key={pos} className={`p-4 text-center ${r.id === user.id ? "ring-2 ring-[#E8871E]" : ""}`}>
+            <Card key={pos} className={`p-2.5 sm:p-4 text-center ${r.id === user.id ? "ring-2 ring-[#E8871E]" : ""}`}>
               <div className="text-3xl">{medallas[r.lugar - 1] || "🏅"}</div>
-              <div className="font-bold text-sm mt-1 truncate">{nombreT(r)}</div>
+              <div className="font-bold text-[13px] sm:text-sm mt-1 leading-tight break-words">{nombreT(r)}</div>
               <div className="text-2xl font-bold text-[#1a2340] mt-2">{r.puntos}</div>
               <div className="text-[11px] text-slate-500">
                 {r.horas} h · {r.pctEnt === null ? "sin asignación" : r.pctEnt + "% entregas"}
@@ -2864,7 +2864,7 @@ function RankingGeneral({ db, user }) {
             <div key={r.id} className={`flex items-center gap-3 py-2 border-b border-slate-100 last:border-0 ${r.id === user.id ? "bg-amber-50 -mx-4 px-4" : ""}`}>
               <span className="w-6 text-sm font-bold text-slate-400">{r.lugar}</span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{nombreT(r)}</div>
+                <div className="text-sm font-medium leading-snug break-words">{nombreT(r)}</div>
                 <div className="text-xs text-slate-500">{r.horas} h de capacitación · {r.pctEnt === null ? "sin asignación" : `${r.entregadas ?? r.av?.entregadas ?? 0} de ${r.av?.requeridas ?? 0} entregas`}</div>
               </div>
               <span className="text-sm font-bold text-[#1a2340]">{r.puntos}</span>
