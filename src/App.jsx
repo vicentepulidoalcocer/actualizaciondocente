@@ -7109,7 +7109,10 @@ function AvisosPublicar({ db, user, mutar, pestanas }) {
       return;
     }
     const verbo = estado === "archived" ? "archivar" : "reactivar";
-    if (!window.confirm(`¿Deseas ${verbo} el aviso “${aviso.titulo}”?\n\nLos acuses ya registrados se conservan.`)) return;
+    const efecto = estado === "archived"
+      ? "Dejará de verse para todas las personas; solo la Dirección lo seguirá viendo hasta que lo reactive."
+      : "Volverá a verse para sus destinatarios.";
+    if (!window.confirm(`¿Deseas ${verbo} el aviso “${aviso.titulo}”?\n\n${efecto}\nLos acuses ya registrados se conservan.`)) return;
     await mutar(d => {
       const a = d.avisos.find(x => x.id === aviso.id);
       a.estado = estado; a.actualizadoEn = ahora();
@@ -7198,10 +7201,12 @@ function AvisosPublicar({ db, user, mutar, pestanas }) {
                     adjuntos: adjuntosDe(a),
                     _nuevos: [], _borrar: [],
                   })}><Pencil size={15}/></button>
-                {a.estado === "published" &&
+                {/* Solo la Dirección archiva y reactiva: un aviso archivado deja de
+                    verse para todas las demás personas, incluidos los jefes */}
+                {a.estado === "published" && user.rol === "admin" &&
                   <button className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" title="Archivar"
                     onClick={() => cambiarEstado(a, "archived")}><Archive size={15}/></button>}
-                {a.estado === "archived" &&
+                {a.estado === "archived" && user.rol === "admin" &&
                   <button className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" title="Reactivar"
                     onClick={() => cambiarEstado(a, "published")}><Send size={15}/></button>}
               </div>
@@ -7529,7 +7534,7 @@ function MisAvisos({ db, user, recargar }) {
   /* El personal administrativo consulta los avisos publicados aunque no
      figure como destinatario: así el seguimiento de enterados de los
      avisos ya publicados conserva exactamente los mismos números. */
-  const mios = db.avisos.filter(a => (a.estado === "published" || a.estado === "archived") && (
+  const mios = db.avisos.filter(a => a.estado === "published" && (
     destinatariosDe(db, a).some(d => d.id === user.id) ||
     (user.rol === "personal_administrativo" && a.destino?.tipo !== "grupos")));
   const pendientes = mios.filter(a => a.estado === "published" && !acuseDe(db, a.id, user.id));

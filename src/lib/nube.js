@@ -182,7 +182,7 @@ export async function cargarTodo(uid) {
       todasLasFilas("comp", "data", (q) => q.eq("docente_id", uid)),
       todasLasFilas("notifs", "data", (q) => q.eq("user_id", uid)),
       todasLasFilas("logros", "data", (q) => q.eq("docente_id", uid)),
-      todasLasFilas("avisos", "data", (q) => q.in("estado", ["published", "archived"])),
+      todasLasFilas("avisos", "data", (q) => q.eq("estado", "published")),
       todasLasFilas("acuses", "id, aviso_id, usuario_id, fecha_enterado", (q) => q.eq("usuario_id", uid)),
       todasLasFilas("programas", "data"),
       todasLasFilas("asignaciones", "data", (q) => q.eq("docente_id", uid)),
