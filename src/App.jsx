@@ -5689,35 +5689,14 @@ function DashboardAcademico({ db, irA, compacto = false }) {
             </Card>
           </div>
 
-          {/* En el Dashboard de la Dirección (compacto) no se muestra */}
-          {!compacto && <Card className="p-4">
-            <h3 className="font-bold text-sm mb-3">Avance por docente</h3>
-            <ResponsiveContainer width="100%" height={Math.max(220, filas.length * 26)}>
-              <BarChart data={filas.map(f => ({
-                nombre: (f.asig.nombreExtraido || "").split(" ").slice(0, 2).join(" "),
-                pct: f.av.pct, entregadas: f.av.entregadas, requeridas: f.av.requeridas,
-              }))} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
-                <YAxis type="category" dataKey="nombre" width={110} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v, n, p) => [`${v}% (${p.payload.entregadas} de ${p.payload.requeridas})`, "Avance"]} />
-                <Bar dataKey="pct" radius={[0, 6, 6, 0]}>
-                  {filas.map((f, i) => (
-                    <Cell key={i} fill={f.av.pct >= 100 ? "#059669" : f.av.pct >= 60 ? "#E8871E" : "#e11d48"} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>}
-
           <AvanceDetallado db={db} filas={filas} ciclo={cicloSel}
             periodo={periodoSel} irA={irA} />
 
           <div className="grid lg:grid-cols-2 gap-4">
             <Card className="p-4">
               <h3 className="font-bold text-sm mb-3">Reparto de la carga académica</h3>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart margin={{ top: 22, right: 10, bottom: 6, left: 10 }}>
                   <Pie data={porActividad.filter(a => a.n > 0)} dataKey="n" nameKey="nombre" cx="50%" cy="50%"
                     innerRadius={45} outerRadius={72} label={({ n }) => n}>
                     {porActividad.filter(a => a.n > 0).map((a, i) => <Cell key={i} fill={a.color} />)}
