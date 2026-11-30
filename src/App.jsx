@@ -1195,7 +1195,6 @@ export default function App() {
   const nav = user.rol === "admin" ? [
     { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
-    { id: "docentes", label: "Docentes y administrativos", icono: Users },
     { id: "g_formacion", label: "Formación Docente", icono: Award, hijos: [
       { id: "validaciones", label: "Validaciones", icono: FileCheck, badge: pendValidacion },
       { id: "exp_incompletos", label: "Expedientes incompletos", icono: FolderOpen },
@@ -1216,7 +1215,10 @@ export default function App() {
       { id: "asistencia", label: "Asistencia (QR)", icono: ScanLine },
       { id: "asistencia_baetam", label: "Asistencia BAETAM", icono: ScanLine },
     ]},
-    { id: "asistencia_docente", label: "Recursos Humanos", icono: Clock },
+    { id: "g_rh", label: "Recursos Humanos", icono: Clock, hijos: [
+      { id: "asistencia_docente", label: "Asistencia del personal", icono: Clock },
+      { id: "docentes", label: "Docentes y administrativos", icono: Users },
+    ]},
     { id: "finanzas", label: "Finanzas", icono: TrendingUp },
     { id: "ranking_general", label: "Ranking general", icono: Medal },
     { id: "respaldo", label: "Respaldo", icono: Download },
