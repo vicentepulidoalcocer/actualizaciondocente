@@ -1027,7 +1027,7 @@ const funcionDe = (m, nombre) =>
 let promesaLib = null;
 const cargarLib = () => {
   if (!promesaLib) {
-    promesaLib = Promise.all([import(/* @vite-ignore */ CDN_JSPDF), import(/* @vite-ignore */ CDN_AUTOTABLE)])
+    promesaLib = Promise.all([import("jspdf").catch(() => import(/* @vite-ignore */ CDN_JSPDF)), import("jspdf-autotable").catch(() => import(/* @vite-ignore */ CDN_AUTOTABLE))])
       .then(([a, b]) => {
         const lib = { jsPDF: funcionDe(a, "jsPDF"), autoTable: funcionDe(b, "autoTable") };
         if (!lib.jsPDF || !lib.autoTable) throw new Error("No se reconoció el generador de PDF.");

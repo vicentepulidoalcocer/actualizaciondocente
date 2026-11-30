@@ -51,7 +51,7 @@ const funcionDe = (m, n) => [m?.[n], m?.default?.[n], m?.default, m?.default?.de
 let promesaLib = null, promesaLogo = null;
 const cargarLib = () => {
   if (!promesaLib) {
-    promesaLib = Promise.all([import(/* @vite-ignore */ CDN_JSPDF), import(/* @vite-ignore */ CDN_AUTOTABLE)])
+    promesaLib = Promise.all([import("jspdf").catch(() => import(/* @vite-ignore */ CDN_JSPDF)), import("jspdf-autotable").catch(() => import(/* @vite-ignore */ CDN_AUTOTABLE))])
       .then(([a, b]) => ({ jsPDF: funcionDe(a, "jsPDF"), autoTable: funcionDe(b, "autoTable") }))
       .catch(e => { promesaLib = null; throw e; });
   }
