@@ -1210,7 +1210,6 @@ export default function App() {
       { id: "constancias_entregas", label: "Constancias de entregas", icono: Award },
       { id: "tutorias", label: "Tutorías", icono: Users },
     ]},
-    { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "g_servicios", label: "Servicios Escolares", icono: ScanLine, hijos: [
       { id: "asistencia", label: "Asistencia (QR)", icono: ScanLine },
       { id: "asistencia_baetam", label: "Asistencia BAETAM", icono: ScanLine },
@@ -1219,6 +1218,7 @@ export default function App() {
       { id: "asistencia_docente", label: "Asistencia del personal", icono: Clock },
       { id: "docentes", label: "Docentes y administrativos", icono: Users },
     ]},
+    { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "finanzas", label: "Finanzas", icono: TrendingUp },
     { id: "ranking_general", label: "Ranking general", icono: Medal },
     { id: "respaldo", label: "Respaldo", icono: Download },
