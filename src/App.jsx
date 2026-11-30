@@ -8002,12 +8002,13 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
             /* Excel con los nombres completos del personal activo:
                docentes y personal administrativo, en orden alfabético. */
             const XLSX = await import("xlsx");
-            const nombres = db.users
+            // Dos columnas: nombre completo y título (Lic., Ing., Mtra., Dr.…; vacío si no tiene)
+            const filas = db.users
               .filter(u => u.activo !== false && (u.rol === "docente" || u.rol === "personal_administrativo") && (u.nombre || "").trim())
-              .map(u => u.nombre.replace(/\s+/g, " ").trim())
-              .sort((a, b) => a.localeCompare(b, "es"));
-            const hoja = XLSX.utils.aoa_to_sheet([["Nombre completo"], ...nombres.map(n => [n])]);
-            hoja["!cols"] = [{ wch: Math.max(18, ...nombres.map(n => n.length + 2)) }];
+              .map(u => [u.nombre.replace(/\s+/g, " ").trim(), u.tratamiento || ""])
+              .sort((a, b) => a[0].localeCompare(b[0], "es"));
+            const hoja = XLSX.utils.aoa_to_sheet([["Nombre completo", "Título"], ...filas]);
+            hoja["!cols"] = [{ wch: Math.max(18, ...filas.map(f => f[0].length + 2)) }, { wch: 8 }];
             const libro = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(libro, hoja, "Personal");
             XLSX.writeFile(libro, `Personal_CBTA291_${new Date().toLocaleDateString("en-CA", { timeZone: "America/Cancun" })}.xlsx`);
