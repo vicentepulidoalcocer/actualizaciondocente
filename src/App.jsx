@@ -1910,17 +1910,24 @@ function DashboardAdmin({ db, irA }) {
         </Card>
         <Card className="p-4">
           <h3 className="font-bold text-sm mb-3">Horas por docente</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={porDocente}><CartesianGrid strokeDasharray="3 3" stroke="#e5e9f0" />
-              <XAxis dataKey="nombre" tick={{ fontSize: 10 }} interval={0} angle={-25} height={50} textAnchor="end" /><YAxis tick={{ fontSize: 11 }} /><Tooltip />
-              <Bar dataKey="horas" fill="#E8871E" radius={[4, 4, 0, 0]} /></BarChart>
+          {/* Barras horizontales: los nombres se leen completos también en el celular */}
+          <ResponsiveContainer width="100%" height={Math.max(220, porDocente.length * 26 + 30)}>
+            <BarChart data={[...porDocente].sort((a, b) => b.horas - a.horas)} layout="vertical" margin={{ top: 4, right: 34, left: 4, bottom: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e9f0" horizontal={false} />
+              <XAxis type="number" tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="nombre" width={92} tick={{ fontSize: 11 }} interval={0} />
+              <Tooltip />
+              <Bar dataKey="horas" fill="#E8871E" radius={[0, 4, 4, 0]} barSize={16}>
+                <LabelList dataKey="horas" position="right" style={{ fontSize: 11, fontWeight: 700, fill: "#334155" }} />
+              </Bar>
+            </BarChart>
           </ResponsiveContainer>
         </Card>
         <Card className="p-4">
           <h3 className="font-bold text-sm mb-3">Cursos por categoría</h3>
           {porCat.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">Aún no hay cursos validados con estos filtros.</p> :
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart><Pie data={porCat} dataKey="value" nameKey="name" outerRadius={80} label={{ fontSize: 10 }}>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart margin={{ top: 22, right: 12, bottom: 4, left: 12 }}><Pie data={porCat} dataKey="value" nameKey="name" cy="42%" outerRadius="62%" label={{ fontSize: 12, fontWeight: 700 }}>
               {porCat.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}</Pie>
               <Tooltip /><Legend wrapperStyle={{ fontSize: 11 }} /></PieChart>
           </ResponsiveContainer>}
@@ -1928,8 +1935,8 @@ function DashboardAdmin({ db, irA }) {
         <Card className="p-4">
           <h3 className="font-bold text-sm mb-3">Docentes según cumplimiento de meta</h3>
           {cumpl.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">Sin docentes registrados.</p> :
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart><Pie data={cumpl} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80} label>
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart margin={{ top: 22, right: 12, bottom: 4, left: 12 }}><Pie data={cumpl} dataKey="value" nameKey="name" cy="44%" innerRadius="38%" outerRadius="64%" label={{ fontSize: 13, fontWeight: 700 }}>
               {cumpl.map((x, i) => <Cell key={i} fill={x.color} />)}</Pie>
               <Tooltip /><Legend wrapperStyle={{ fontSize: 11 }} /></PieChart>
           </ResponsiveContainer>}
