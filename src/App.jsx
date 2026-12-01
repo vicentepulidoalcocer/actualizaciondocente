@@ -1162,7 +1162,7 @@ export default function App() {
     // Al iniciar sesión, cada rol aterriza en su pantalla de trabajo;
     // en recargas posteriores no se toca la pantalla en la que esté.
     if (esPrimeraCarga) registrarAcceso(yo.id);
-    if (esPrimeraCarga) setPagina(yo.rol === "docente" ? "avisos" : paginaInicial(yo.rol));
+    if (esPrimeraCarga) setPagina(paginaInicial(yo.rol));
     /* Resguardo: si por cualquier motivo quedara en una pantalla que
        su rol no puede ver, se le lleva a la suya en vez de dejarlo
        ante una pantalla en blanco o ajena. */
@@ -1274,8 +1274,8 @@ export default function App() {
     + db.comp.filter(x => x.estado === "pendiente").length;
 
   const nav = user.rol === "admin" ? [
-    { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
+    { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
     { id: "g_formacion", label: "Formación Docente", icono: Award, hijos: [
       { id: "validaciones", label: "Validaciones", icono: FileCheck, badge: pendValidacion },
@@ -1307,10 +1307,10 @@ export default function App() {
     { id: "admin", label: "Administración", icono: Settings },
   ] : user.rol === "jefe_formacion" ? [
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
+    { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "validaciones", label: "Validaciones", icono: FileCheck, badge: pendValidacion },
     { id: "docentes", label: "Expedientes docentes", icono: Users },
     { id: "exp_incompletos", label: "Expedientes incompletos", icono: FolderOpen },
-    { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
     { id: "ranking", label: "Ranking de capacitación", icono: Trophy },
     { id: "perfil_inst", label: "Perfil académico institucional", icono: GraduationCap },
@@ -1344,8 +1344,8 @@ export default function App() {
     { id: "ranking_entregas", label: "Ranking de entregas", icono: Trophy },
     { id: "constancias_entregas", label: "Constancias de entregas", icono: Award },
   ] : [
-    { id: "avisos", label: "Avisos", icono: Megaphone, badge: avisosPendientes(db, user).length },
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
+    { id: "avisos", label: "Avisos", icono: Megaphone, badge: avisosPendientes(db, user).length },
     { id: "mi_asignacion", label: "Mi asignación", icono: FolderOpen, badge: pendientesEntrega(db, user.id) },
     { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "ausentes", label: "Alumnos ausentes", icono: Users },
