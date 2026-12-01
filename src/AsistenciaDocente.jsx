@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { guardarArchivo, leerArchivo, eliminarArchivo, MAX_FILE_B64 } from "./lib/nube";
+const ReporteMensualRH = React.lazy(() => import("./ReporteMensualRH"));
 
 /* ---------------- utilidades de fecha y tiempo ---------------- */
 
@@ -182,7 +183,7 @@ export default function AsistenciaDocente({ user, usuarios = [] }) {
       {esRH && (
         <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit flex-wrap">
           {[["personal", "Todo el personal"], ["firmas", "Firmas"], ["permisos", "Permisos"],
-            ["cargar", "Cargar semana"], ["vinculos", "Vinculación"]].map(([id, txt]) => (
+            ["reporte", "Reporte mensual"], ["cargar", "Cargar semana"], ["vinculos", "Vinculación"]].map(([id, txt]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
                 tab === id ? "bg-white shadow-sm text-[#1a2340]" : "text-slate-500 hover:text-slate-700"}`}>
@@ -197,6 +198,11 @@ export default function AsistenciaDocente({ user, usuarios = [] }) {
       {esRH && tab === "personal" && <PanelPersonal usuarios={usuarios} />}
       {esRH && tab === "firmas" && <PanelFirmas usuarios={usuarios} />}
       {esRH && tab === "permisos" && <PanelPermisos user={user} usuarios={usuarios} esAdmin={user.rol === "admin"} />}
+      {esRH && tab === "reporte" && (
+        <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}>
+          <ReporteMensualRH usuarios={usuarios} />
+        </React.Suspense>
+      )}
       {esRH && tab === "cargar" && <CargarSemana user={user} usuarios={usuarios} />}
       {esRH && tab === "vinculos" && <Vinculacion usuarios={usuarios} />}
     </div>
