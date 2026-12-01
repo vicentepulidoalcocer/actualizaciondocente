@@ -1671,6 +1671,23 @@ function usarFiltros(db) {
 /* El administrador general ve las dos áreas en un mismo tablero:
    capacitación (Formación Docente) y planeaciones (Académico), más los
    reportes descargables de cada una. */
+/* Etiqueta del eje X que parte el texto en renglones de pocas palabras,
+   para que en el celular se lean todos los nombres sin encimarse. */
+const TickRenglones = ({ x, y, payload }) => {
+  const palabras = String(payload?.value || "").split(" ");
+  const lineas = [];
+  palabras.forEach(w => {
+    const ult = lineas[lineas.length - 1];
+    if (ult && (ult + " " + w).length <= 12) lineas[lineas.length - 1] = ult + " " + w;
+    else lineas.push(w);
+  });
+  return (
+    <text x={x} y={y + 12} textAnchor="middle" fontSize={11} fill="#666">
+      {lineas.map((l, i) => <tspan key={i} x={x} dy={i ? 12 : 0}>{l}</tspan>)}
+    </text>
+  );
+};
+
 function DashboardGeneral({ db, irA }) {
   const [area, setArea] = useState("formacion");
   const tabs = [
@@ -5795,7 +5812,8 @@ function DashboardAcademico({ db, irA, compacto = false }) {
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={porTipo} margin={{ top: 22, right: 8, left: -18, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="nombre" tick={{ fontSize: 11 }} />
+                    {/* Todos los nombres visibles; en pantallas angostas se parten en renglones */}
+                    <XAxis dataKey="nombre" interval={0} height={44} tick={<TickRenglones />} />
                     <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip content={<TooltipAvance recibidoTxt="Recibidas" />} />
                     <Legend formatter={leyendaAvance("Recibidas")} wrapperStyle={{ fontSize: 12 }} />
