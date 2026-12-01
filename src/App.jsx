@@ -5,7 +5,7 @@ import {
   AlertTriangle, ChevronRight, Users, Target, TrendingUp, FileCheck,
   Download, Filter, Plus, Pencil, Trash2, Eye, Medal, Star, Loader2,
   FolderOpen, User, Activity, ShieldCheck, Menu, X, Megaphone,
-  Paperclip, Link2, Archive, Send, Sparkles, CalendarDays, ScanLine, RefreshCw,
+  Paperclip, Link2, Archive, Send, Sparkles, CalendarDays, ScanLine, RefreshCw, FileSpreadsheet,
   Image as ImageIcon, HardDrive, History
 , Save, ChevronDown } from "lucide-react";
 import {
@@ -32,6 +32,7 @@ const AsistenciaDocente = React.lazy(() => import("./AsistenciaDocente"));
 const ResumenRH = React.lazy(() => import("./AsistenciaDocente").then(m => ({ default: m.ResumenRH })));
 const Finanzas = React.lazy(() => import("./Finanzas"));
 const Ausentes = React.lazy(() => import("./Ausentes"));
+const Siseems = React.lazy(() => import("./Siseems"));
 const Bitacora = React.lazy(() => import("./Bitacora"));
 import { VistaDocumento, posiblesDuplicados, AvisoDuplicados } from "./Revision";
 const ExpedientesIncompletos = React.lazy(() => import("./ExpedientesIncompletos"));
@@ -1104,6 +1105,7 @@ function GrupoMenu({ item, pagina, irA }) {
               <h.icono size={15} />
               <span className="flex-1 text-left">{h.label}</span>
               {h.badge > 0 && <span className="min-w-[18px] h-4.5 px-1 rounded-full bg-[#E8871E] text-white text-[10px] font-bold flex items-center justify-center">{h.badge}</span>}
+              {h.nuevo && <span className="px-1.5 py-0.5 rounded-full bg-[#E8871E] text-white text-[9px] font-bold uppercase tracking-wide">Nuevo</span>}
             </button>
           ))}
         </div>
@@ -1297,6 +1299,7 @@ export default function App() {
     { id: "g_servicios", label: "Servicios Escolares", icono: ScanLine, hijos: [
       { id: "asistencia", label: "Asistencia (QR)", icono: ScanLine },
       { id: "asistencia_baetam", label: "Asistencia BAETAM", icono: ScanLine },
+      { id: "siseems", label: "SISEEMS", icono: FileSpreadsheet, nuevo: true },
     ]},
     { id: "g_rh", label: "Recursos Humanos", icono: Clock, hijos: [
       { id: "asistencia_docente", label: "Asistencia del personal", icono: Clock },
@@ -1353,6 +1356,7 @@ export default function App() {
     { id: "mi_asignacion", label: "Mi asignación", icono: FolderOpen, badge: pendientesEntrega(db, user.id) },
     { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "ausentes", label: "Alumnos ausentes", icono: Users },
+    { id: "siseems", label: "SISEEMS", icono: FileSpreadsheet, nuevo: true },
     { id: "asistencia_docente", label: "Recursos Humanos", icono: Clock },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
     { id: "programas", label: "Programas de Estudio", icono: BookOpen },
@@ -1440,6 +1444,7 @@ export default function App() {
                 <item.icono size={17} />
                 <span className="flex-1 text-left">{item.label}</span>
                 {item.badge > 0 && <span className="min-w-[20px] h-5 px-1 rounded-full bg-[#E8871E] text-white text-[11px] font-bold flex items-center justify-center">{item.badge}</span>}
+                {item.nuevo && <span className="px-1.5 py-0.5 rounded-full bg-[#E8871E] text-white text-[9px] font-bold uppercase tracking-wide">Nuevo</span>}
               </button>
             ))}
           </nav>
@@ -1499,6 +1504,11 @@ export default function App() {
           {pagina === "asistencia_baetam" && esRolBaetam(user.rol) && (
             <React.Suspense fallback={<EsqueletoSeccion />}>
               <AsistenciaBaetam user={user} usuarios={db.users} />
+            </React.Suspense>
+          )}
+          {pagina === "siseems" && (user.rol === "docente" || user.rol === "admin") && (
+            <React.Suspense fallback={<EsqueletoSeccion />}>
+              <Siseems />
             </React.Suspense>
           )}
           {pagina === "ausentes" && user.rol === "docente" && (
