@@ -17,7 +17,7 @@ import {
   Puzzle, ToggleRight, FolderOpen, HelpCircle,
 } from "lucide-react";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const ZIP = "descargas/captura-siseems-cbta291.zip";
 
 const Card = ({ children, className = "", ...r }) => (
@@ -33,8 +33,8 @@ const INSTALACION = [
 
 /* Mismos tonos que usan los estados del resto del portal */
 const ESTADOS = [
-  { t: "Listo", tono: "bg-emerald-100 text-emerald-800 border-emerald-200", d: "Se emparejó por matrícula y se llenará." },
-  { t: "Por nombre", tono: "bg-amber-100 text-amber-800 border-amber-200", d: "No traía matrícula; se emparejó por nombre. Verifícalo." },
+  { t: "Listo", tono: "bg-emerald-100 text-emerald-800 border-emerald-200", d: "El nombre coincide con el del SISEEMS y se llenará." },
+  { t: "Revisar", tono: "bg-amber-100 text-amber-800 border-amber-200", d: "El nombre se parece pero no es idéntico (por ejemplo, una letra distinta). Verifícalo." },
   { t: "Falta", tono: "bg-amber-100 text-amber-800 border-amber-200", d: "El alumno no está en tu Excel. Su renglón no se toca." },
   { t: "Vacía", tono: "bg-amber-100 text-amber-800 border-amber-200", d: "Está en tu Excel pero sin calificación. No se toca." },
   { t: "Inválida", tono: "bg-rose-100 text-rose-800 border-rose-200", d: "El valor no es un número de 0 a 10. No se toca." },
@@ -44,7 +44,7 @@ const ESTADOS = [
 const FAQ = [
   { q: "¿La extensión guarda por mí?", a: "No. Nunca presiona Guardar. Guardar, y revisar antes de hacerlo, te corresponde a ti." },
   { q: "¿Qué pasa con las calificaciones menores a 5?", a: "El SISEEMS solo acepta de 5 a 10. Por defecto se capturan como 5 y quedan señaladas en la revisión; puedes desactivar esa opción." },
-  { q: "¿Qué datos necesita mi Excel?", a: "Nombre del estudiante y su calificación final." },
+  { q: "¿Qué datos necesita mi Excel?", a: "Nombre del estudiante y su calificación final. No importa el orden del nombre ni los acentos: “José Manuel Aké Chan” coincide con “AKE CHAN JOSE MANUEL”." },
   { q: "¿A dónde se sube mi Excel?", a: "A ningún servidor. Al elegirlo, tu navegador lo lee ahí mismo, en tu computadora, para llenar las casillas. No se guarda en el portal ni en el SISEEMS, ni lo ve nadie más. Al SISEEMS solo llegan las calificaciones y asistencias, y solo cuando tú presionas Guardar." },
   { q: "¿Cómo la actualizo cuando haya una versión nueva?", a: "Descarga el nuevo .zip, descomprímelo encima de la carpeta anterior y pulsa el botón de recargar de la extensión en chrome://extensions." },
 ];
