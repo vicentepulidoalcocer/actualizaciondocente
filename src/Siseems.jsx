@@ -44,7 +44,7 @@ const ESTADOS = [
 const FAQ = [
   { q: "¿La extensión guarda por mí?", a: "No. Nunca presiona Guardar. Guardar, y revisar antes de hacerlo, te corresponde a ti." },
   { q: "¿Qué pasa con las calificaciones menores a 5?", a: "El SISEEMS solo acepta de 5 a 10. Por defecto se capturan como 5 y quedan señaladas en la revisión; puedes desactivar esa opción." },
-  { q: "¿Qué datos necesita mi Excel?", a: "Una columna con la matrícula (No. de control) y otra con la calificación del parcial. Si falta la matrícula, intenta emparejar por nombre completo." },
+  { q: "¿Qué datos necesita mi Excel?", a: "Nombre del estudiante y su calificación final." },
   { q: "¿A dónde se sube mi Excel?", a: "A ningún servidor. Al elegirlo, tu navegador lo lee ahí mismo, en tu computadora, para llenar las casillas. No se guarda en el portal ni en el SISEEMS, ni lo ve nadie más. Al SISEEMS solo llegan las calificaciones y asistencias, y solo cuando tú presionas Guardar." },
   { q: "¿Cómo la actualizo cuando haya una versión nueva?", a: "Descarga el nuevo .zip, descomprímelo encima de la carpeta anterior y pulsa el botón de recargar de la extensión en chrome://extensions." },
 ];
