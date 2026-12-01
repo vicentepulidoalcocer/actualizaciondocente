@@ -273,7 +273,7 @@ function MisPermisos({ usuarioId }) {
         <div key={f.id} className="border border-slate-200 rounded-xl p-3 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold">{fmtFechaDia(f.fecha)}</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 border border-sky-200 text-sky-800">
               PERMISO
             </span>
           </div>
@@ -541,7 +541,7 @@ function MiSemana({ usuarioId, nombre, propia = false }) {
                 </div>
 
                 {notaVisible(registro?.nota) && (
-                  <span className="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+                  <span className="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800">
                     {etiquetaNota(registro.nota)}
                   </span>
                 )}
@@ -724,7 +724,7 @@ function PanelFirmas({ usuarios }) {
                         { day: "numeric", month: "short", year: "numeric" })}`}
                     </div>
                     {desfase && (
-                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800">
                         FIRMÓ {fmtDuracion(f.segundos)} · LAS HORAS CAMBIARON DESPUÉS
                       </span>
                     )}
@@ -732,7 +732,7 @@ function PanelFirmas({ usuarios }) {
                   <div className="flex items-center gap-2 shrink-0">
                     {f ? (
                       <>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800">
                           <CheckCircle2 size={11} />FIRMADA
                         </span>
                         <button className="text-xs font-semibold text-slate-400 hover:text-rose-600 hover:underline"
@@ -1527,7 +1527,7 @@ function HistorialSemanas({ usuarios, recarga }) {
             Cargada por {nombreDe(f.cargado_por)} el {fmtMomento(f.cargado_en)}
           </div>
           {f.sin_vincular > 0 && (
-            <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+            <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800">
               {f.sin_vincular} registro(s) sin vincular
             </span>
           )}

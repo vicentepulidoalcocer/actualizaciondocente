@@ -4,3 +4,44 @@ body {
   font-family: "Inter", sans-serif;
   background: #f1f4f9;
 }
+
+/* ================================================================
+   Estética común del portal (solo apariencia; no cambia funciones)
+   ================================================================ */
+
+/* Encabezados de página: mismo tamaño y espacio en todas las secciones */
+main h2.text-xl.font-bold {
+  font-size: 1.375rem;
+  line-height: 1.85rem;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+main h2.text-xl.font-bold + p.text-sm { margin-top: 0.2rem; }
+
+/* Entrada suave al cambiar de sección y al abrir ventanas */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes portal-entrada { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes portal-fondo { from { opacity: 0; } }
+  @keyframes portal-ventana { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+  .portal-entrada { animation: portal-entrada 0.22s ease-out; }
+  .portal-fondo { animation: portal-fondo 0.18s ease-out; }
+  .portal-ventana { animation: portal-ventana 0.22s cubic-bezier(.2,.8,.2,1); }
+}
+
+/* Siluetas mientras cargan los datos */
+@keyframes portal-brillo { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.esqueleto {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #e8ecf3 25%, #f4f6fa 37%, #e8ecf3 63%);
+  background-size: 300% 100%;
+  animation: portal-brillo 1.4s ease-in-out infinite;
+}
+.esqueleto-oscuro {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, rgba(255,255,255,.08) 25%, rgba(255,255,255,.18) 37%, rgba(255,255,255,.08) 63%);
+  background-size: 300% 100%;
+  animation: portal-brillo 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto, .esqueleto-oscuro { animation: none; }
+}

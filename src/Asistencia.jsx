@@ -789,7 +789,7 @@ function PanelDia({ alumnos, registros, fecha, justificaciones = [], user, recar
                   </div>
                   {just && (
                     <span className="flex flex-wrap items-center gap-1.5 mt-1">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 border border-sky-200 text-sky-800">
                         <ClipboardCheck size={10} />Justificado · {TIPOS_JUSTIFICACION[just.tipo] || just.tipo}
                       </span>
                       {just.archivo_guardado && (
@@ -802,7 +802,7 @@ function PanelDia({ alumnos, registros, fecha, justificaciones = [], user, recar
                     </span>
                   )}
                   {!just && avisados.has(a.id) && (
-                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800">
                       <CheckCircle2 size={10} />Tutor avisado
                     </span>
                   )}
@@ -2602,7 +2602,7 @@ function PanelHistorial({ alumnos, user }) {
                           </div>
                           {just && (
                             <span className="flex flex-wrap items-center gap-1.5 mt-1">
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 border border-sky-200 text-sky-800">
                                 <ClipboardCheck size={10} />Justificado · {TIPOS_JUSTIFICACION[just.tipo] || just.tipo}
                               </span>
                               {just.archivo_guardado && (
@@ -3360,7 +3360,7 @@ function SinCredencial({ lista }) {
                   {a.semestre ? `${a.semestre}° ` : ""}{a.grupo || "—"} · ID {a.id}
                 </div>
               </div>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-700 shrink-0">
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-100 border border-violet-200 text-violet-800 shrink-0">
                 {a.veces} vez(ces)
               </span>
             </button>

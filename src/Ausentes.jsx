@@ -483,7 +483,7 @@ export default function Ausentes({ db, user }) {
                   {g.ausentes.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {g.ausentes.map(a => (
-                        <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800">
+                        <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-rose-100 border border-rose-200 text-rose-800">
                           {a.nombre}
                         </span>
                       ))}
@@ -492,7 +492,7 @@ export default function Ausentes({ db, user }) {
                   {g.justificados.length > 0 && (
                     <div className={`flex flex-wrap gap-1.5 ${g.ausentes.length > 0 ? "mt-2" : ""}`}>
                       {g.justificados.map(a => (
-                        <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 inline-flex items-center gap-1">
+                        <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-sky-100 border border-sky-200 text-sky-800 inline-flex items-center gap-1">
                           <ClipboardCheck size={11} />{a.nombre}
                           <span className="text-sky-600">· {TIPOS_JUSTIFICACION[a.tipo] || "justificado"}</span>
                         </span>
@@ -509,7 +509,7 @@ export default function Ausentes({ db, user }) {
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {g.conPase.map(a => (
-                      <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800">
+                      <span key={a.id} className="text-xs px-2.5 py-1 rounded-full bg-violet-100 border border-violet-200 text-violet-800">
                         {a.nombre} <span className="text-violet-600">· salió {a.hora}</span>
                       </span>
                     ))}
@@ -524,7 +524,7 @@ export default function Ausentes({ db, user }) {
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {g.conRetardo.map(r => (
-                      <span key={r.alumno_id} className="text-xs px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
+                      <span key={r.alumno_id} className="text-xs px-2.5 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-800">
                         {r.nombre} <span className="text-amber-600">{(r.hora || "").slice(0, 5)}</span>
                       </span>
                     ))}

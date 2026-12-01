@@ -48,20 +48,32 @@ const CATEGORIAS = [
   "Inclusión educativa", "Habilidades socioemocionales", "Gestión escolar", "Otro"
 ];
 
+/* Código de colores único para estados en todo el portal:
+   verde = completo/validado · ámbar = pendiente · rojo = falta/rechazado
+   azul = información · gris = neutro · violeta = pase de salida */
+const TONO = {
+  ok: "bg-emerald-100 text-emerald-800",
+  pendiente: "bg-amber-100 text-amber-800",
+  error: "bg-rose-100 text-rose-800",
+  info: "bg-sky-100 text-sky-800",
+  neutro: "bg-slate-100 text-slate-600",
+  apagado: "bg-slate-200 text-slate-500",
+};
+
 const ESTADOS_CERT = {
-  procesando: { label: "Procesando", color: "bg-slate-200 text-slate-700" },
-  revision_docente: { label: "Pendiente de revisión del docente", color: "bg-sky-100 text-sky-800" },
-  pendiente_validacion: { label: "Pendiente de validación", color: "bg-amber-100 text-amber-800" },
-  validada: { label: "Validada", color: "bg-emerald-100 text-emerald-800" },
-  rechazada: { label: "Rechazada", color: "bg-rose-100 text-rose-800" },
+  procesando: { label: "Procesando", color: TONO.neutro },
+  revision_docente: { label: "Pendiente de revisión del docente", color: TONO.info },
+  pendiente_validacion: { label: "Pendiente de validación", color: TONO.pendiente },
+  validada: { label: "Validada", color: TONO.ok },
+  rechazada: { label: "Rechazada", color: TONO.error },
 };
 
 const ESTADOS_GRADO = {
-  sin_documento: { label: "Sin documento", color: "bg-slate-200 text-slate-600" },
-  cargado: { label: "Documento cargado", color: "bg-sky-100 text-sky-800" },
-  pendiente: { label: "Pendiente de validación", color: "bg-amber-100 text-amber-800" },
-  validado: { label: "Validado", color: "bg-emerald-100 text-emerald-800" },
-  rechazado: { label: "Rechazado", color: "bg-rose-100 text-rose-800" },
+  sin_documento: { label: "Sin documento", color: TONO.neutro },
+  cargado: { label: "Documento cargado", color: TONO.info },
+  pendiente: { label: "Pendiente de validación", color: TONO.pendiente },
+  validado: { label: "Validado", color: TONO.ok },
+  rechazado: { label: "Rechazado", color: TONO.error },
 };
 
 const NIVELES = ["Licenciatura", "Maestría", "Doctorado"];
@@ -137,9 +149,9 @@ const rubroDeSemestre = (sem) => (sem === 5 ? "progresiones" : sem ? "propositos
 const TIPOS_AVISO = ["Circular", "Curso", "Reunión", "Información general", "Actividad", "Importante", "Urgente"];
 const PRIORIDADES = ["Normal", "Importante", "Urgente"];
 const COLOR_PRIORIDAD = {
-  Normal:     { chip: "bg-slate-100 text-slate-600", borde: "border-slate-200", punto: "" },
-  Importante: { chip: "bg-amber-100 text-amber-800", borde: "border-amber-300", punto: "🟠" },
-  Urgente:    { chip: "bg-rose-100 text-rose-700",   borde: "border-rose-400",  punto: "🔴" },
+  Normal:     { chip: TONO.neutro,    borde: "border-slate-200", punto: "" },
+  Importante: { chip: TONO.pendiente, borde: "border-amber-300", punto: "🟠" },
+  Urgente:    { chip: TONO.error,     borde: "border-rose-400",  punto: "🔴" },
 };
 const ESTADO_AVISO = { draft: "Borrador", scheduled: "Programado", published: "Publicado", archived: "Archivado" };
 /* Fecha y hora legibles de un aviso programado */
@@ -861,13 +873,86 @@ const Card = ({ children, className = "", ...resto }) => (
 );
 
 const Badge = ({ estado, mapa = ESTADOS_CERT }) => {
-  const e = mapa[estado] || { label: estado, color: "bg-slate-200 text-slate-700" };
+  const e = mapa[estado] || { label: estado, color: TONO.neutro };
   return <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${e.color}`}>{e.label}</span>;
 };
 
+/* ---------- Siluetas de carga ----------
+   Mientras llegan los datos se dibuja la forma de la pantalla en gris
+   (como en las apps del celular), en lugar de una pantalla en blanco. */
+const EsqueletoSeccion = () => (
+  <div className="space-y-4" aria-label="Cargando…">
+    <div className="space-y-2"><div className="esqueleto h-6 w-56" /><div className="esqueleto h-4 w-80 max-w-full" /></div>
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {[0, 1, 2, 3].map(i => <div key={i} className="esqueleto h-20" />)}
+    </div>
+    <div className="esqueleto h-48" />
+    <div className="esqueleto h-32" />
+  </div>
+);
+const EsqueletoPortal = () => (
+  <div className="min-h-screen bg-[#f2f4f8]" aria-label="Cargando el portal…">
+    <div className="h-16 bg-[#1a2340] flex items-center gap-4 px-4">
+      <div className="esqueleto-oscuro w-10 h-10 !rounded-full" />
+      <div className="esqueleto-oscuro h-5 w-32" />
+      <div className="esqueleto-oscuro h-9 flex-1 max-w-md mx-auto hidden sm:block" />
+      <div className="esqueleto-oscuro h-8 w-28 ml-auto" />
+    </div>
+    <div className="flex">
+      <div className="hidden lg:block w-72 p-4 space-y-3">
+        {[0, 1, 2, 3, 4, 5, 6].map(i => <div key={i} className="esqueleto h-9" />)}
+      </div>
+      <div className="flex-1 p-4 lg:p-6 max-w-7xl"><EsqueletoSeccion /></div>
+    </div>
+  </div>
+);
+
+/* ---------- Saludo del tablero (Dirección y jefaturas) ----------
+   Saludo según la hora y lo que pasó en los últimos 7 días. */
+function SaludoTablero({ db, user, irA }) {
+  const hace7 = Date.now() - 7 * 864e5;
+  const enSemana = (f) => f && new Date(f).getTime() >= hace7;
+  const horasSemana = db.certs.filter(c => c.estado === "validada" && enSemana(c.validadoEn))
+    .reduce((a, c) => a + (Number(c.datos?.horas) || 0), 0);
+  const porValidar = db.certs.filter(c => c.estado === "pendiente_validacion").length;
+  const entregasSemana = (db.entregas || []).filter(e => enSemana(e.fecha)).length;
+  const hoy = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const chips = [
+    { ico: TrendingUp, txt: `+${horasSemana} h validadas esta semana`, on: horasSemana > 0, tono: "bg-emerald-400/20 text-emerald-100" },
+    { ico: FileCheck, txt: `${porValidar} constancia${porValidar === 1 ? "" : "s"} por validar`, on: porValidar > 0, tono: "bg-amber-400/25 text-amber-100", ir: esRolValidador(user.rol) ? "validaciones" : null },
+    { ico: FileText, txt: `+${entregasSemana} entrega${entregasSemana === 1 ? "" : "s"} esta semana`, on: entregasSemana > 0, tono: "bg-sky-400/20 text-sky-100" },
+  ];
+  return (
+    <div className="rounded-3xl bg-gradient-to-br from-[#1a2340] to-[#2f3d6b] text-white p-5 sm:p-6 mb-5 relative overflow-hidden">
+      <img src={MASCOTA} alt="" className="absolute -right-3 -bottom-5 w-24 sm:w-28 object-contain opacity-90 pointer-events-none" />
+      <div className="relative pr-20 sm:pr-24">
+        <p className="text-sm text-slate-300 first-letter:uppercase">{hoy}</p>
+        <h2 className="text-2xl font-bold leading-tight" style={{fontFamily:"'Archivo', sans-serif"}}>
+          {saludoHora()}, {nombreT(user)}
+        </h2>
+        <div className="flex flex-wrap gap-2 mt-3">
+          {chips.map(({ ico: Ic, txt, on, tono, ir }) => (
+            <button key={txt} disabled={!ir || !irA} onClick={() => ir && irA?.(ir)}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full ${on ? tono : "bg-white/10 text-slate-300"} ${ir ? "hover:bg-white/20" : "cursor-default"}`}>
+              <Ic size={13} />{txt}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Color del círculo del icono según el tono del número */
+const circuloStat = (color) =>
+  /emerald|green/.test(color) ? "bg-emerald-100 text-emerald-700"
+  : /rose|red/.test(color) ? "bg-rose-100 text-rose-600"
+  : /amber|E8871E|orange/.test(color) ? "bg-amber-100 text-amber-700"
+  : /sky|blue/.test(color) ? "bg-sky-100 text-sky-700"
+  : "bg-indigo-50 text-[#1a2340]";
 const Stat = ({ icono: Ic, label, valor, sub, color = "text-slate-900" }) => (
   <Card className="p-4 flex items-start gap-3">
-    <div className="p-2.5 rounded-xl bg-slate-100 text-slate-600 shrink-0"><Ic size={20} /></div>
+    <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${circuloStat(color)}`}><Ic size={20} /></div>
     <div className="min-w-0">
       <div className={`text-2xl font-bold leading-tight ${color}`} style={{fontFamily:"'Archivo', sans-serif"}}>{valor}</div>
       <div className="text-xs text-slate-500 font-medium">{label}</div>
@@ -896,8 +981,8 @@ const Progreso = ({ actual, meta, semaforo }) => {
 };
 
 const Modal = ({ titulo, onClose, children, ancho = "max-w-2xl" }) => (
-  <div data-formulario-abierto className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 overflow-y-auto" onClick={onClose}>
-    <div className={`bg-white rounded-2xl shadow-xl w-full ${ancho} my-8`} onClick={e => e.stopPropagation()}>
+  <div data-formulario-abierto className="portal-fondo fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 overflow-y-auto" onClick={onClose}>
+    <div className={`portal-ventana bg-white rounded-2xl shadow-xl w-full ${ancho} my-8`} onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
         <h3 className="font-bold text-lg" style={{fontFamily:"'Archivo', sans-serif"}}>{titulo}</h3>
         <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100"><X size={18} /></button>
@@ -1167,11 +1252,7 @@ export default function App() {
     </div>
   );
 
-  if (!db && (cargando || sesion === undefined)) return (
-    <div className="min-h-screen flex items-center justify-center bg-[#1a2340] text-white gap-3">
-      <Loader2 className="animate-spin" /> Cargando sistema…
-    </div>
-  );
+  if (!db && (cargando || sesion === undefined)) return <EsqueletoPortal />;
 
   if (!user) return (
     <>
@@ -1367,6 +1448,9 @@ export default function App() {
             ventana— aparece cortado. */}
         <main className="flex-1 min-w-0 p-4 lg:p-6 max-w-7xl mx-auto w-full">
           <MensajeTema tema={tema} />
+          {/* "key" hace que cada sección entre con una transición suave */}
+          <div key={pagina} className="portal-entrada">
+          {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "docente" && <SaludoTablero db={db} user={user} irA={irA} />}
           {pagina === "dashboard" && tieneTablero(user.rol) && (user.rol === "jefe_academico"
             ? <DashboardAcademico db={db} irA={irA} />
             : user.rol === "admin"
@@ -1382,14 +1466,14 @@ export default function App() {
             ? <RankingGeneral db={db} user={user} />
             : <Ranking db={db} user={user} />)}
           {pagina === "ranking_entregas" && esRolAcademico(user.rol) && <RankingEntregas db={db} />}
-          {pagina === "constancias_entregas" && esRolAcademico(user.rol) && <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}><ConstanciasEntregas db={db} h={AYUDAS_ENTREGAS} /></React.Suspense>}
+          {pagina === "constancias_entregas" && esRolAcademico(user.rol) && <React.Suspense fallback={<EsqueletoSeccion />}><ConstanciasEntregas db={db} h={AYUDAS_ENTREGAS} /></React.Suspense>}
           {pagina === "finanzas" && esRolControlEscolar(user.rol) && (
-            <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}>
+            <React.Suspense fallback={<EsqueletoSeccion />}>
               <Finanzas user={user} />
             </React.Suspense>
           )}
           {pagina === "asistencia_docente" && veAsistenciaDocente(user.rol) && (
-            <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}>
+            <React.Suspense fallback={<EsqueletoSeccion />}>
               <AsistenciaDocente user={user} usuarios={db.users} />
             </React.Suspense>
           )}
@@ -1399,17 +1483,17 @@ export default function App() {
             ? <Avisos db={db} user={user} mutar={mutar} recargar={() => recargar(user.id)} />
             : <MisAvisos db={db} user={user} recargar={() => recargar(user.id)} />)}
           {pagina === "asistencia" && esRolControlEscolar(user.rol) && (
-            <React.Suspense fallback={<Card className="p-8 text-center text-sm text-slate-400"><Loader2 size={18} className="animate-spin inline mr-2"/>Cargando control de asistencia…</Card>}>
+            <React.Suspense fallback={<EsqueletoSeccion />}>
               <Asistencia user={user} />
             </React.Suspense>
           )}
           {pagina === "asistencia_baetam" && esRolBaetam(user.rol) && (
-            <React.Suspense fallback={<Card className="p-8 text-center text-sm text-slate-400"><Loader2 size={18} className="animate-spin inline mr-2"/>Cargando asistencia BAETAM…</Card>}>
+            <React.Suspense fallback={<EsqueletoSeccion />}>
               <AsistenciaBaetam user={user} usuarios={db.users} />
             </React.Suspense>
           )}
           {pagina === "ausentes" && user.rol === "docente" && (
-            <React.Suspense fallback={<Card className="p-8 text-center text-sm text-slate-400"><Loader2 size={18} className="animate-spin inline mr-2"/>Cargando…</Card>}>
+            <React.Suspense fallback={<EsqueletoSeccion />}>
               <Ausentes db={db} user={user} />
             </React.Suspense>
           )}
@@ -1422,16 +1506,17 @@ export default function App() {
           {pagina === "mi_asignacion" && user.rol === "docente" && <MiAsignacion db={db} user={user} mutar={mutar} />}
           {pagina === "validaciones" && esRolValidador(user.rol) && <Validaciones db={db} user={user} mutar={mutar} />}
           {pagina === "docentes" && esRolValidador(user.rol) && <Docentes db={db} mutar={mutar} irA={irA} esAdmin={esAdmin} />}
-          {pagina === "exp_incompletos" && esRolValidador(user.rol) && <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}><ExpedientesIncompletos db={db} irA={irA} completitud={completitudExpediente} /></React.Suspense>}
+          {pagina === "exp_incompletos" && esRolValidador(user.rol) && <React.Suspense fallback={<EsqueletoSeccion />}><ExpedientesIncompletos db={db} irA={irA} completitud={completitudExpediente} /></React.Suspense>}
           {pagina === "expediente_docente" && esRolValidador(user.rol) && <ExpedienteIntegral db={db} docenteId={paginaCtx} mutar={mutar} user={user} volver={() => irA("docentes")} />}
           {pagina === "reportes" && esRolValidador(user.rol) && <Reportes db={db} />}
           {pagina === "perfil_inst" && esRolValidador(user.rol) && <PerfilInstitucional db={db} />}
           {pagina === "actividad" && esAdmin && <BitacoraYAccesos db={db} inicial="accesos" />}
           {pagina === "respaldo" && esAdmin && <Respaldo db={db} user={user} />}
           {pagina === "bitacora" && esAdmin && <BitacoraYAccesos db={db} />}
-          {pagina === "paec" && (esAdmin || user.rol === "docente" || user.rol === "personal_administrativo") && <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}><Paec db={db} user={user} /></React.Suspense>} {/* PAEC */}
+          {pagina === "paec" && (esAdmin || user.rol === "docente" || user.rol === "personal_administrativo") && <React.Suspense fallback={<EsqueletoSeccion />}><Paec db={db} user={user} /></React.Suspense>} {/* PAEC */}
           {pagina === "metas" && esRolValidador(user.rol) && <Administracion db={db} user={user} mutar={mutar} esAdmin={esAdmin} modo="metas" />}
           {pagina === "admin" && esRolValidador(user.rol) && <Administracion db={db} user={user} mutar={mutar} esAdmin={esAdmin} modo={esAdmin ? "sistema" : "todo"} />}
+          </div>
         </main>
       </div>
     </div>
@@ -1799,7 +1884,10 @@ function DashboardAdmin({ db, irA }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Panorama institucional</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Panorama institucional</h2>
+          <p className="text-sm text-slate-500">Capacitación del personal docente: horas, constancias y avance hacia la meta.</p>
+        </div>
         {UI}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
@@ -1947,9 +2035,20 @@ function DashboardDocente({ db, user, irA }) {
         <div className="relative">
           <p className="text-sm text-slate-300">{saludoHora()},</p>
           <h2 className="text-2xl font-bold leading-tight" style={{fontFamily:"'Archivo', sans-serif"}}>
-            {user.nombre.split(" ")[0]}
+            {(() => { const t = db.users.find(u => u.id === user.id)?.tratamiento; return `${t ? t + " " : ""}${user.nombre.split(" ")[0]}`; })()}
           </h2>
           <p className="text-xs text-slate-300 mt-0.5">{user.area || "Docente"}</p>
+          {(() => {
+            // Tendencia: horas validadas en los últimos 7 días
+            const hace7 = Date.now() - 7 * 864e5;
+            const hs = db.certs.filter(c => c.docenteId === user.id && c.estado === "validada" && c.validadoEn && new Date(c.validadoEn).getTime() >= hace7)
+              .reduce((a, c) => a + (Number(c.datos?.horas) || 0), 0);
+            return hs > 0 && (
+              <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-100">
+                <TrendingUp size={13} />+{hs} h validadas esta semana
+              </span>
+            );
+          })()}
 
           <div className="flex flex-wrap gap-4 mt-4 pr-24 sm:pr-28">
             <div>
@@ -2218,7 +2317,10 @@ function SubirConstancia({ db, user, mutar, irA, compacto = false }) {
 
   return (
     <div className={compacto ? "space-y-4" : "max-w-3xl mx-auto space-y-4"}>
-      {!compacto && <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Subir constancia</h2>}
+      {!compacto && <div>
+        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Subir constancia</h2>
+        <p className="text-sm text-slate-500">Sube el PDF de tu constancia; la IA lee los datos y tú solo los revisas.</p>
+      </div>}
       <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 flex-wrap">
         {["Subir", "Extraer con IA", "Revisar", "Enviar a validación"].map((p, i) => (
           <React.Fragment key={p}>
@@ -2900,7 +3002,10 @@ function Ranking({ db, user }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Podio de capacitación</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Podio de capacitación</h2>
+          <p className="text-sm text-slate-500">Quiénes suman más horas de capacitación validadas en el ciclo.</p>
+        </div>
         <select className={inputCls + " !mt-0 !w-auto"} value={ciclo} onChange={e => setCiclo(e.target.value)}>
           {ciclosDisponibles(db).map(c => <option key={c} value={c}>Ciclo {c}</option>)}
           <option value="historico">Histórico</option>
@@ -4066,7 +4171,10 @@ function PantallaCalendarios({ db, user, mutar, puedeEditar }) {
   const info = TIPOS_CALENDARIO.find(t => t[0] === tipo) || TIPOS_CALENDARIO[0];
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Calendarios</h2>
+      <div>
+        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Calendarios</h2>
+        <p className="text-sm text-slate-500">Fechas clave, calendario académico, homenajes y periódico mural del plantel.</p>
+      </div>
 
       {/* Con cuatro pestañas ya no caben en el ancho de un teléfono, así
           que la fila se desliza en lugar de encimarse. Las etiquetas son
@@ -6599,7 +6707,7 @@ function CapturaSeguimiento({ db, user, asig, mutar }) {
             dentro de tu avance; se sube una por semestre y puedes reemplazarla cuando quieras.
           </p>
         </div>
-        <span className={`text-[11px] font-bold px-2 py-1 rounded-full shrink-0 ${captura ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"}`}>
+        <span className={`text-[11px] font-bold px-2 py-1 rounded-full shrink-0 ${captura ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-amber-100 text-amber-800 border border-amber-200"}`}>
           {captura ? "ENTREGADA" : "PENDIENTE"}
         </span>
       </div>
@@ -6684,7 +6792,7 @@ function VerCapturaBtn({ db, asig }) {
     ? capturaDe(db, asig.docenteId, asig.ciclo, asig.periodo) : null;
 
   if (!captura) return (
-    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0"
+    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0"
       title="Este docente aún no sube su captura de seguimiento">
       SIN CAPTURA
     </span>
@@ -6773,7 +6881,10 @@ function MiAsignacion({ db, user, mutar }) {
 
   if (!misAsigs.length) return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Mi asignación</h2>
+      <div>
+        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Mi asignación</h2>
+        <p className="text-sm text-slate-500">Tu carga académica del semestre y lo que te corresponde entregar.</p>
+      </div>
       <Card className="p-8 text-center text-sm text-slate-400">
         Aún no tienes una asignación cargada. Cuando el Departamento Académico la publique, aparecerá aquí
         junto con las planeaciones, planes de trabajo e informes que te corresponden.
@@ -7152,9 +7263,9 @@ function AvisosPublicar({ db, user, mutar, pestanas }) {
                 </div>
               )}
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                a.estado === "published" ? "bg-emerald-100 text-emerald-800"
-                : a.estado === "scheduled" ? "bg-amber-100 text-amber-800"
-                : a.estado === "draft" ? "bg-slate-100 text-slate-600" : "bg-slate-200 text-slate-500"}`}>
+                a.estado === "published" ? TONO.ok
+                : a.estado === "scheduled" ? TONO.pendiente
+                : a.estado === "draft" ? TONO.neutro : TONO.apagado}`}>
                 {ESTADO_AVISO[a.estado]}
               </span>
               <div className="flex gap-1">
@@ -7784,7 +7895,10 @@ function Validaciones({ db, user, mutar }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Validaciones</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Validaciones</h2>
+          <p className="text-sm text-slate-500">Revisa y valida las constancias y títulos que suben los docentes.</p>
+        </div>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={soloPend} onChange={e => setSoloPend(e.target.checked)} /> Solo pendientes
         </label>
@@ -7998,7 +8112,10 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>{esAdmin ? "Docentes y administrativos" : "Expedientes docentes"}</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>{esAdmin ? "Docentes y administrativos" : "Expedientes docentes"}</h2>
+          <p className="text-sm text-slate-500">{esAdmin ? "Cuentas del personal, sus datos y su expediente." : "Consulta el expediente académico de cada docente."}</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {esAdmin && <button className={btnSec} onClick={async () => {
             /* Excel con los nombres completos del personal activo:
@@ -8272,7 +8389,10 @@ function PerfilAcademico({ db, user, docenteId, mutar, editable }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Mi perfil académico</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Mi perfil académico</h2>
+          <p className="text-sm text-slate-500">Tus títulos, cédulas, formación complementaria y constancia de situación fiscal.</p>
+        </div>
         <div className="text-sm font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-200">
           Expediente docente: <span className={exp.pct === 100 ? "text-emerald-600" : "text-[#E8871E]"}>{exp.pct}%</span>
         </div>
@@ -8722,7 +8842,10 @@ function PerfilInstitucional({ db }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Perfil académico institucional</h2>
+        <div>
+          <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Perfil académico institucional</h2>
+          <p className="text-sm text-slate-500">Grados académicos y formación del personal docente, por área.</p>
+        </div>
         <select className={inputCls + " !mt-0 !w-auto"} value={area} onChange={e => setArea(e.target.value)}>
           <option value="todas">Todas las áreas</option>{areas.map(a => <option key={a}>{a}</option>)}
         </select>
@@ -8783,7 +8906,7 @@ function BitacoraYAccesos({ db, inicial = "cambios" }) {
         ))}
       </div>
       {t === "cambios"
-        ? <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}><Bitacora /></React.Suspense>
+        ? <React.Suspense fallback={<EsqueletoSeccion />}><Bitacora /></React.Suspense>
         : <>
             <h2 className="text-xl font-bold flex items-center gap-2" style={{fontFamily:"'Archivo', sans-serif"}}><User size={20} />Quién ha entrado</h2>
             <ActividadReciente db={db} />
@@ -9263,9 +9386,12 @@ function Administracion({ db, user, mutar, esAdmin = true, modo = "todo" }) {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>
-        {modo === "metas" ? "Metas y ciclos escolares" : "Administración"}
-      </h2>
+      <div>
+        <h2 className="text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>
+          {modo === "metas" ? "Metas y ciclos escolares" : "Administración"}
+        </h2>
+        <p className="text-sm text-slate-500">{modo === "metas" ? "Meta de horas, ciclo escolar vigente y semáforo de cumplimiento." : "Configuración general del portal."}</p>
+      </div>
       {modo === "metas" && (
         <p className="text-sm text-slate-500 -mt-2">
           Meta anual de capacitación, umbrales del semáforo y ciclos escolares.
