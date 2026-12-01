@@ -97,7 +97,7 @@ export default function Siseems() {
             Esta extensión es <b>solo una herramienta de apoyo</b>. El registro de calificaciones y asistencias en el SISEEMS es <b>enteramente responsabilidad de quien captura</b>: la extensión no guarda, no valida los criterios de evaluación y puede equivocarse si tu Excel tiene errores o nombres incompletos.
           </p>
           <p className="text-sm leading-relaxed text-amber-900/90">
-            Antes de presionar <b>Guardar</b>, revisa alumno por alumno que la calificación y la asistencia sean las correctas. Es una herramienta interna del CBTA No. 291, no oficial de la SEMS ni de la DGETI.
+            Antes de presionar <b>Guardar</b>, revisa alumno por alumno que la calificación y la asistencia sean las correctas. Es una herramienta interna del CBTA No. 291, no oficial de la SEMS ni de la DGETAyCM.
           </p>
           <label className="flex gap-2.5 items-start text-sm font-semibold text-amber-950 pt-1 cursor-pointer">
             <input type="checkbox" checked={aceptado} onChange={(e) => setAceptado(e.target.checked)}
