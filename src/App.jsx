@@ -8857,20 +8857,20 @@ function PerfilInstitucional({ db }) {
           <option value="todas">Todas las áreas</option>{areas.map(a => <option key={a}>{a}</option>)}
         </select>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 [&>*]:min-w-0">
         <Stat icono={GraduationCap} label="Máximo grado: licenciatura" valor={con("Licenciatura")} />
         <Stat icono={GraduationCap} label="Máximo grado: maestría" valor={con("Maestría")} />
         <Stat icono={GraduationCap} label="Máximo grado: doctorado" valor={con("Doctorado")} />
         <Stat icono={Star} label="Con formación complementaria" valor={conComp} />
         <Stat icono={FolderOpen} label="Expedientes completos" valor={docentes.length ? Math.round(100 * completos / docentes.length) + "%" : "—"} sub={`${completos} de ${docentes.length}`} />
       </div>
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
         <Card className="p-4">
           <h3 className="font-bold text-sm mb-1">Distribución por grado máximo</h3>
           <p className="text-[11px] text-slate-400 mb-2">Cada docente se cuenta una sola vez, en su nivel de estudios más alto.</p>
           {dist.length === 0 ? <p className="text-sm text-slate-400 py-8 text-center">Aún no hay docentes registrados.</p> :
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart><Pie data={dist} dataKey="value" nameKey="name" outerRadius={80} label>
+          <ResponsiveContainer width="100%" height={290}>
+            <PieChart margin={{ top: 22, right: 12, bottom: 4, left: 12 }}><Pie data={dist} dataKey="value" nameKey="name" cy="44%" outerRadius="62%" label={{ fontSize: 13, fontWeight: 700 }}>
               {dist.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}</Pie><Tooltip /><Legend wrapperStyle={{fontSize:11}}/></PieChart>
           </ResponsiveContainer>}
         </Card>
@@ -8881,8 +8881,8 @@ function PerfilInstitucional({ db }) {
               const e = completitudExpediente(db, d.id);
               return (
                 <div key={d.id} className="flex items-center gap-3 text-sm">
-                  <span className="flex-1 truncate">{d.nombre}</span>
-                  <div className="w-28 h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full bg-[#1a2340]" style={{ width: e.pct + "%" }} /></div>
+                  <span className="flex-1 min-w-0 truncate" title={d.nombre}>{d.nombre}</span>
+                  <div className="w-20 sm:w-28 shrink-0 h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full bg-[#1a2340]" style={{ width: e.pct + "%" }} /></div>
                   <span className="w-10 text-right text-xs font-bold">{e.pct}%</span>
                 </div>
               );
