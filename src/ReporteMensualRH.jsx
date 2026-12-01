@@ -39,9 +39,13 @@ const fechaCorta = (iso) => {
 };
 const nombreCon = (u) => [u?.tratamiento, u?.nombre].filter(Boolean).join(" ");
 /* El checador entrega algunas notas en inglés */
-const NOTAS = { absent: "Ausente", late: "Retardo", "early leave": "Salida anticipada", holiday: "Día inhábil" };
+const NOTAS = { late: "Retardo", "early leave": "Salida anticipada", holiday: "Día inhábil" };
+/* Notas del checador que no se escriben en el reporte */
+const NOTAS_OMITIDAS = ["absent", "missed punch"];
+const omitida = (n) => NOTAS_OMITIDAS.includes(String(n || "").trim().toLowerCase());
 const traduceNota = (n) => {
   const t = String(n || "").trim();
+  if (omitida(t)) return "";
   return NOTAS[t.toLowerCase()] || t;
 };
 
@@ -81,7 +85,7 @@ function armar(usuarios, checadas, permisos, soloId) {
         const nota = traduceNota(d.nota);
         if (d.entrada && !d.salida) obs.push("Sin registro de salida");
         if (!d.entrada && d.salida) obs.push("Sin registro de entrada");
-        if (!d.entrada && !d.salida && !d.permisos.length && !nota) obs.push("Sin registro");
+        if (!d.entrada && !d.salida && !d.permisos.length && !nota && !omitida(d.nota)) obs.push("Sin registro");
         if (nota) obs.push(nota);
         d.permisos.forEach((m) => obs.push(`Permiso: ${m}`));
         const incompleto = !!(d.entrada || d.salida) && !(d.entrada && d.salida);
@@ -183,16 +187,8 @@ async function generarWord({ personas, anio, mes, elaboro }) {
   const hoy = new Date();
   cuerpo.push(p(t(`Fecha de emisión: ${hoy.getDate()} de ${MESES[hoy.getMonth()]} de ${hoy.getFullYear()}`, { size: 16, color: GRIS }), { align: C, despues: 200 }));
 
-  // 1. Resumen
-  cuerpo.push(p(t("1. Resumen del mes", { size: 22, bold: true, color: VERDE }), { despues: 80, keepNext: true }));
-  cuerpo.push(tabla([500, 4492, 1200, 1200, 1200, 1200],
-    [["No.", C], ["Trabajador", L], ["Días completos", C], ["Horas", C], ["Registros incompletos", C], ["Permisos", C]],
-    personas.map((x, i) => [[String(i + 1), C], [x.nombre, L], [String(x.completos), C], [horas(x.segundos) || "0:00", C],
-      [String(x.incompletos), C, x.incompletos ? { color: "B45309", bold: true } : undefined], [String(x.permisos), C]])));
-  cuerpo.push(p(t("Horas en formato horas:minutos. Un registro incompleto es un día con entrada sin salida, o al revés.", { size: 14, italics: true, color: GRIS }), { antes: 40, despues: 240 }));
-
-  // 2. Detalle por trabajador
-  cuerpo.push(p(t("2. Detalle por trabajador", { size: 22, bold: true, color: VERDE }), { despues: 80, keepNext: true }));
+  // 1. Detalle por trabajador
+  cuerpo.push(p(t("1. Detalle por trabajador", { size: 22, bold: true, color: VERDE }), { despues: 80, keepNext: true }));
   personas.forEach((x, i) => {
     cuerpo.push(p([t(`${i + 1}. ${x.nombre}`, { size: 19, bold: true }),
       t(`   ·  ${x.completos} días completos · ${horas(x.segundos) || "0:00"} h · ${x.incompletos} incompletos · ${x.permisos} permisos`, { size: 15, color: GRIS })],
@@ -202,6 +198,14 @@ async function generarWord({ personas, anio, mes, elaboro }) {
       x.dias.map((dd) => [[fechaCorta(dd.fecha), C], [dd.entrada || "—", C], [dd.salida || "—", C], [horas(dd.segundos) || "—", C],
         [dd.obs, L, dd.incompleto ? { color: "B45309" } : undefined]])));
   });
+
+  // 2. Resumen
+  cuerpo.push(p(t("2. Resumen del mes", { size: 22, bold: true, color: VERDE }), { antes: 320, despues: 80, keepNext: true }));
+  cuerpo.push(tabla([500, 4492, 1200, 1200, 1200, 1200],
+    [["No.", C], ["Trabajador", L], ["Días completos", C], ["Horas", C], ["Registros incompletos", C], ["Permisos", C]],
+    personas.map((x, i) => [[String(i + 1), C], [x.nombre, L], [String(x.completos), C], [horas(x.segundos) || "0:00", C],
+      [String(x.incompletos), C, x.incompletos ? { color: "B45309", bold: true } : undefined], [String(x.permisos), C]])));
+  cuerpo.push(p(t("Horas en formato horas:minutos. Un registro incompleto es un día con entrada sin salida, o al revés.", { size: 14, italics: true, color: GRIS }), { antes: 40, despues: 0 }));
 
   // 3. Observaciones generales
   cuerpo.push(p(t("3. Observaciones generales", { size: 22, bold: true, color: VERDE }), { antes: 320, despues: 80, keepNext: true }));
