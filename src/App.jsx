@@ -29,6 +29,7 @@ import {
 const Asistencia = React.lazy(() => import("./Asistencia"));
 const AsistenciaBaetam = React.lazy(() => import("./AsistenciaBaetam"));
 const AsistenciaDocente = React.lazy(() => import("./AsistenciaDocente"));
+const ResumenRH = React.lazy(() => import("./AsistenciaDocente").then(m => ({ default: m.ResumenRH })));
 const Finanzas = React.lazy(() => import("./Finanzas"));
 const Ausentes = React.lazy(() => import("./Ausentes"));
 const Bitacora = React.lazy(() => import("./Bitacora"));
@@ -105,7 +106,7 @@ const esRolBaetam = (r) => r === "admin" || r === "coord_baetam";
    pantalla de trabajo: si esta lista no existiera, cualquier rol
    nuevo caería en el tablero del docente por omisión. */
 const tieneTablero = (r) =>
-  r === "admin" || r === "jefe_formacion" || r === "jefe_academico" || r === "docente";
+  r === "admin" || r === "jefe_formacion" || r === "jefe_academico" || r === "docente" || r === "jefe_rh";
 /* Pantalla en la que inicia cada rol al entrar */
 const paginaInicial = (r) =>
   tieneTablero(r) ? "dashboard"
@@ -922,7 +923,8 @@ function SaludoTablero({ db, user, irA }) {
     { ico: FileCheck, txt: `${porValidar} constancia${porValidar === 1 ? "" : "s"} por validar`, on: porValidar > 0, tono: "bg-amber-400/25 text-amber-100", ir: esRolValidador(user.rol) ? "validaciones" : null },
     { ico: FileText, txt: `+${entregasSemana} entrega${entregasSemana === 1 ? "" : "s"} esta semana`, on: entregasSemana > 0, tono: "bg-sky-400/20 text-sky-100" },
   ].filter(c => !(user.rol === "jefe_academico" && c.ico !== FileText)   // el Jefe Académico no maneja horas ni constancias
-            && !(user.rol === "jefe_formacion" && c.ico === FileText)); // y el de Formación no maneja entregas
+            && !(user.rol === "jefe_formacion" && c.ico === FileText)   // y el de Formación no maneja entregas
+            && user.rol !== "jefe_rh");                                  // RH tiene su propio resumen
   return (
     <div className="rounded-3xl bg-gradient-to-br from-[#1a2340] to-[#2f3d6b] text-white p-5 sm:p-6 mb-5 relative overflow-hidden">
       <img src={MASCOTA} alt="" className="absolute -right-3 -bottom-5 w-24 sm:w-28 object-contain opacity-90 pointer-events-none" />
@@ -1333,8 +1335,9 @@ export default function App() {
     { id: "avisos", label: "Avisos", icono: Megaphone },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
   ] : user.rol === "jefe_rh" ? [
-    { id: "asistencia_docente", label: "Recursos Humanos", icono: Clock },
+    { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
     { id: "avisos", label: "Avisos", icono: Megaphone },
+    { id: "asistencia_docente", label: "Recursos Humanos", icono: Clock },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
   ] : user.rol === "jefe_academico" ? [
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
@@ -1452,7 +1455,12 @@ export default function App() {
           {/* "key" hace que cada sección entre con una transición suave */}
           <div key={pagina} className="portal-entrada">
           {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "docente" && <SaludoTablero db={db} user={user} irA={irA} />}
-          {pagina === "dashboard" && tieneTablero(user.rol) && (user.rol === "jefe_academico"
+          {pagina === "dashboard" && user.rol === "jefe_rh" && (
+            <React.Suspense fallback={<EsqueletoSeccion />}>
+              <ResumenRH usuarios={db.users} irRH={() => irA("asistencia_docente")} />
+            </React.Suspense>
+          )}
+          {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "jefe_rh" && (user.rol === "jefe_academico"
             ? <DashboardAcademico db={db} irA={irA} />
             : user.rol === "admin"
               ? <DashboardGeneral db={db} irA={irA} />
@@ -1669,6 +1677,7 @@ function DashboardGeneral({ db, irA }) {
     ["formacion", "Formación Docente", Award],
     ["academico", "Académico y Competencias", FileCheck],
     ["docente", "Por docente", Users],
+    ["rh", "Recursos Humanos", Clock],
   ];
   return (
     <div className="space-y-4">
@@ -1683,6 +1692,11 @@ function DashboardGeneral({ db, irA }) {
       {area === "formacion" && <DashboardAdmin db={db} irA={irA} />}
       {area === "academico" && <DashboardAcademico db={db} irA={irA} compacto />}
       {area === "docente" && <PorDocente db={db} irA={irA} />}
+      {area === "rh" && (
+        <React.Suspense fallback={<EsqueletoSeccion />}>
+          <ResumenRH usuarios={db.users} irRH={() => irA("asistencia_docente")} />
+        </React.Suspense>
+      )}
     </div>
   );
 }

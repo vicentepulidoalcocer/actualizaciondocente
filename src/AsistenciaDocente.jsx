@@ -1543,3 +1543,151 @@ function HistorialSemanas({ usuarios, recarga }) {
     </Card>
   );
 }
+
+/* ================================================================
+   RESUMEN DE RECURSOS HUMANOS (para el Dashboard)
+   ----------------------------------------------------------------
+   Solo lectura: firmas de la última semana cargada del checador y
+   permisos registrados en la semana en curso. Usa las mismas
+   consultas que los paneles de Firmas y Permisos, así que solo
+   muestra datos a quien ya puede verlos (Dirección y RH).
+   ================================================================ */
+export function ResumenRH({ usuarios = [], irRH }) {
+  const [datos, setDatos] = useState(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      const hoyLunes = lunesDe(new Date());
+      const pDesde = isoDe(hoyLunes), pHasta = isoDe(sumarDias(hoyLunes, 6));
+      const [ult, pe] = await Promise.all([
+        supabase.from("checadas").select("fecha").order("fecha", { ascending: false }).limit(1),
+        supabase.from("permisos_personal").select("id, usuario_id, fecha, motivo")
+          .gte("fecha", pDesde).lte("fecha", pHasta).order("fecha"),
+      ]);
+      const ultima = ult.data?.[0]?.fecha;
+      let semana = null;
+      if (ultima) {
+        const lun = lunesDe(new Date(`${ultima}T12:00:00`));
+        const desde = isoDe(lun), hasta = isoDe(sumarDias(lun, 5));
+        const [ch, fi] = await Promise.all([
+          supabase.from("checadas").select("usuario_id").gte("fecha", desde).lte("fecha", hasta),
+          supabase.from("firmas_semana").select("usuario_id").eq("lunes", desde),
+        ]);
+        if (ch.error || fi.error) { if (vivo) setErr((ch.error || fi.error).message); }
+        const conHoras = new Set((ch.data || []).map((r) => r.usuario_id).filter(Boolean));
+        const firmaron = new Set((fi.data || []).map((r) => r.usuario_id));
+        semana = { lun, conHoras, firmaron };
+      }
+      if (!vivo) return;
+      if (ult.error || pe.error) setErr((ult.error || pe.error).message);
+      setDatos({ semana, permisos: pe.data || [], hoyLunes });
+    })();
+    return () => { vivo = false; };
+  }, []);
+
+  const nombreDe = (id) => usuarios.find((u) => u.id === id)?.nombre || "—";
+
+  if (!datos) {
+    return (
+      <Card className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2">
+        <Loader2 size={16} className="animate-spin" />Consultando Recursos Humanos…
+      </Card>
+    );
+  }
+
+  const { semana, permisos, hoyLunes } = datos;
+  const personal = semana
+    ? usuarios.filter((u) => ROLES_QUE_CHECAN.includes(u.rol) && u.activo !== false && semana.conHoras.has(u.id))
+        .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"))
+    : [];
+  const firmados = personal.filter((u) => semana.firmaron.has(u.id));
+  const sinFirmar = personal.filter((u) => !semana.firmaron.has(u.id));
+  const pct = personal.length ? Math.round((100 * firmados.length) / personal.length) : 0;
+  const personasPermiso = new Set(permisos.map((p) => p.usuario_id)).size;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold" style={{ fontFamily: "'Archivo', sans-serif" }}>Recursos Humanos</h2>
+        <p className="text-sm text-slate-500">Firmas de conformidad y permisos del personal de la semana.</p>
+      </div>
+      {err && <Card className="p-3 text-sm text-rose-700 bg-rose-50 border-rose-200">No se pudo consultar todo: {err}</Card>}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 [&>*]:min-w-0">
+        <Card className="p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Firmas</div>
+          <div className="text-2xl font-bold" style={{ fontFamily: "'Archivo', sans-serif" }}>
+            {firmados.length}<span className="text-base text-slate-400 font-semibold"> de {personal.length}</span>
+          </div>
+          <div className="text-xs text-slate-500">{personal.length ? `${pct}% firmado` : "Sin semana cargada"}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Sin firmar</div>
+          <div className={`text-2xl font-bold ${sinFirmar.length ? "text-amber-600" : "text-emerald-600"}`} style={{ fontFamily: "'Archivo', sans-serif" }}>{sinFirmar.length}</div>
+          <div className="text-xs text-slate-500">personas</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Permisos esta semana</div>
+          <div className="text-2xl font-bold" style={{ fontFamily: "'Archivo', sans-serif" }}>{permisos.length}</div>
+          <div className="text-xs text-slate-500">{personasPermiso} persona{personasPermiso === 1 ? "" : "s"}</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-400">Semana de firmas</div>
+          <div className="text-sm font-bold mt-1">{semana ? `${fmtCorta(semana.lun)} al ${fmtCorta(sumarDias(semana.lun, 5))}` : "—"}</div>
+          <div className="text-xs text-slate-500">última cargada del checador</div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
+        <Card className="p-4">
+          <h3 className="font-bold text-sm mb-1">Pendientes de firmar</h3>
+          <p className="text-[11px] text-slate-400 mb-2">
+            {semana ? `Semana del ${fmtCorta(semana.lun)} al ${fmtCorta(sumarDias(semana.lun, 5))}.` : "Aún no se ha cargado ninguna semana."}
+          </p>
+          {personal.length > 0 && (
+            <div className="h-2 rounded-full bg-slate-200 overflow-hidden mb-3">
+              <div className="h-full bg-emerald-500" style={{ width: pct + "%" }} />
+            </div>
+          )}
+          {sinFirmar.length === 0 ? (
+            <p className="text-sm text-emerald-700 py-2">{personal.length ? "Todo el personal ya firmó su semana." : "Sin registros."}</p>
+          ) : (
+            <ul className="space-y-1.5 max-h-64 overflow-y-auto">
+              {sinFirmar.map((u) => (
+                <li key={u.id} className="flex items-center gap-2 text-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <span className="min-w-0 break-words">{u.nombre}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card className="p-4">
+          <h3 className="font-bold text-sm mb-1">Permisos de la semana</h3>
+          <p className="text-[11px] text-slate-400 mb-2">Del {fmtCorta(hoyLunes)} al {fmtCorta(sumarDias(hoyLunes, 6))}.</p>
+          {permisos.length === 0 ? (
+            <p className="text-sm text-slate-400 py-2">No hay permisos registrados esta semana.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              {permisos.map((p) => (
+                <li key={p.id} className="py-2 text-sm">
+                  <div className="font-medium break-words">{nombreDe(p.usuario_id)}</div>
+                  <div className="text-xs text-slate-500 break-words">
+                    {(() => { const t = fmtFechaDia(p.fecha).replace(/ de \d{4}$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); })()} · {p.motivo}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+      {irRH && (
+        <div className="text-right">
+          <button onClick={irRH} className="text-sm font-semibold text-[#1a2340] hover:underline">Ir a Recursos Humanos →</button>
+        </div>
+      )}
+    </div>
+  );
+}
