@@ -984,8 +984,15 @@ const Progreso = ({ actual, meta, semaforo }) => {
   );
 };
 
-const Modal = ({ titulo, onClose, children, ancho = "max-w-2xl" }) => (
-  <div data-formulario-abierto className="portal-fondo fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 overflow-y-auto" onClick={onClose}>
+/* La ventana solo se cierra si el clic EMPIEZA y TERMINA en el fondo
+   oscuro. Así, seleccionar texto dentro de un campo y soltar el ratón
+   fuera de la ventana ya no la cierra (y no se pierde lo escrito). */
+const Modal = ({ titulo, onClose, children, ancho = "max-w-2xl" }) => {
+  const enFondo = useRef(false);
+  return (
+  <div data-formulario-abierto className="portal-fondo fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 overflow-y-auto"
+    onMouseDown={e => { enFondo.current = e.target === e.currentTarget; }}
+    onClick={e => { if (enFondo.current && e.target === e.currentTarget) onClose(); enFondo.current = false; }}>
     <div className={`portal-ventana bg-white rounded-2xl shadow-xl w-full ${ancho} my-8`} onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
         <h3 className="font-bold text-lg" style={{fontFamily:"'Archivo', sans-serif"}}>{titulo}</h3>
@@ -994,7 +1001,8 @@ const Modal = ({ titulo, onClose, children, ancho = "max-w-2xl" }) => (
       <div className="p-5">{children}</div>
     </div>
   </div>
-);
+  );
+};
 
 const Campo = ({ label, children, detectado }) => (
   <label className="block">
