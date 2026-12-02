@@ -4262,6 +4262,14 @@ const diasFaltantes = (iso) => {
   return Math.round((new Date(a, m - 1, d) - hoy) / 86400000);
 };
 
+/* Fecha + hora de Quintana Roo (UTC-5 todo el año) */
+const momentoFecha = (fecha, hora) => new Date(`${String(fecha).slice(0, 10)}T${String(hora || "00:00").slice(0, 5)}:00-05:00`);
+const fmtHora12 = (h) => {
+  if (!h) return "";
+  const [hh, mm] = String(h).split(":").map(Number);
+  return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
+};
+
 const fmtFechaCorta = (iso) => {
   const [a, m, d] = String(iso).slice(0, 10).split("-").map(Number);
   return new Date(a, m - 1, d).toLocaleDateString("es-MX",
@@ -4299,11 +4307,19 @@ function FechasImportantes({ user, puedeEditar, titulo, descripcion }) {
   const guardar = async () => {
     if (!form.titulo.trim()) { setErr("Escribe de qué se trata la fecha."); return; }
     if (!form.fecha) { setErr("Elige la fecha."); return; }
+    if (!form.hora) { setErr("Elige la hora: a esa hora le llega la notificación a todo el personal."); return; }
     setGuardando(true); setErr("");
+    const hora = String(form.hora).slice(0, 5);
     const fila = {
-      fecha: form.fecha, titulo: form.titulo.trim(),
+      fecha: form.fecha, hora, titulo: form.titulo.trim(),
       detalle: (form.detalle || "").trim(), publicado_por: user.id,
     };
+    /* La notificación se envía (una vez) cuando llega la fecha y hora.
+       Si se cambia la fecha o la hora, vuelve a quedar pendiente; si ese
+       momento ya pasó, se marca como hecha para no avisar tarde. */
+    const original = form.id ? lista.find(f => f.id === form.id) : null;
+    const cambio = !original || original.fecha !== form.fecha || String(original.hora || "").slice(0, 5) !== hora;
+    if (cambio) fila.notificado_en = momentoFecha(form.fecha, hora) <= new Date() ? new Date().toISOString() : null;
     const { error } = form.id
       ? await supabase.from("fechas_importantes").update(fila).eq("id", form.id)
       : await supabase.from("fechas_importantes").insert(fila);
@@ -4335,7 +4351,15 @@ function FechasImportantes({ user, puedeEditar, titulo, descripcion }) {
                 {t.etiqueta}
               </span>
             </div>
-            <div className={`text-xs capitalize ${t.texto}`}>{fmtFechaCorta(f.fecha)}</div>
+            <div className={`text-xs ${t.texto}`}>
+              <span>{(t => t.charAt(0).toUpperCase() + t.slice(1))(fmtFechaCorta(f.fecha))}</span>
+              {f.hora && <span> · {fmtHora12(f.hora)}</span>}
+            </div>
+            {puedeEditar && f.hora && dias >= 0 && (
+              <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                <Bell size={11} />{f.notificado_en ? "Notificación enviada" : "Se notificará a todo el personal a esa hora"}
+              </div>
+            )}
             {f.detalle && <p className="text-xs text-slate-600 mt-1 break-words">{f.detalle}</p>}
           </div>
           {puedeEditar && (
@@ -4360,7 +4384,7 @@ function FechasImportantes({ user, puedeEditar, titulo, descripcion }) {
         </div>
         {puedeEditar && (
           <button className={btnPrim} onClick={() => {
-            setForm({ fecha: "", titulo: "", detalle: "" }); setErr("");
+            setForm({ fecha: "", hora: "", titulo: "", detalle: "" }); setErr("");
           }}><Plus size={15}/>Agregar fecha</button>
         )}
       </div>
@@ -4410,10 +4434,20 @@ function FechasImportantes({ user, puedeEditar, titulo, descripcion }) {
               <input className={inputCls} maxLength={120} placeholder="Cierre de captura de calificaciones"
                 value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
             </Campo>
-            <Campo label="Fecha">
-              <input type="date" className={inputCls} value={form.fecha}
-                onChange={e => setForm({ ...form, fecha: e.target.value })} />
-            </Campo>
+            <div className="grid grid-cols-2 gap-3">
+              <Campo label="Fecha">
+                <input type="date" className={inputCls} value={form.fecha}
+                  onChange={e => setForm({ ...form, fecha: e.target.value })} />
+              </Campo>
+              <Campo label="Hora">
+                <input type="time" className={inputCls} value={String(form.hora || "").slice(0, 5)}
+                  onChange={e => setForm({ ...form, hora: e.target.value })} />
+              </Campo>
+            </div>
+            <p className="text-[11px] text-slate-500 -mt-1 flex items-start gap-1">
+              <Bell size={12} className="mt-0.5 shrink-0" />
+              A esa fecha y hora le llegará una notificación a todo el personal (en el portal y en el celular de quien las tenga activadas). Si la hora ya pasó, no se envía.
+            </p>
             <Campo label="Detalle (opcional)">
               <textarea className={inputCls + " resize-none"} rows={2} maxLength={300}
                 placeholder="Hasta las 6:00 p. m. en el sistema de control escolar"
