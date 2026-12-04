@@ -20,6 +20,7 @@ import {
    ================================================================ */
 
 import { supabase, configurada } from "./lib/supabase";
+import { textoPermiso } from "./lib/permisos";
 import { temaActivo, variablesTema, FranjaTema, AdornoTema, MensajeTema, LluviaTema, ConfigTemas } from "./Temas";
 import {
   cargarTodo, sincronizar, guardarArchivo, leerArchivo, eliminarArchivo,
@@ -3641,7 +3642,7 @@ function Respaldo({ db, user }) {
       const perm = await tablaCompleta("permisos_personal", "*", "fecha");
       if (!perm.error && perm.data.length) {
         const f = [["Fecha", "Persona", "Motivo", "Observaciones", "Documento", "Registrado por"]];
-        perm.data.forEach(x => f.push([x.fecha, nombrePersonal(x.usuario_id), x.motivo,
+        perm.data.forEach(x => f.push([x.fecha, nombrePersonal(x.usuario_id), textoPermiso(x),
           x.observaciones || "", x.archivo_nombre || "", nombrePersonal(x.registrado_por)]));
         zip.file(`Indices/personal_permisos_${sello}.csv`, csvTexto(f));
         perm.data.filter(x => x.archivo_guardado).forEach(x => docsExtra.push({
@@ -5689,7 +5690,7 @@ function DetalleDocente({ db, r, ciclo, periodo, permisos, irA, onClose }) {
               {permisos.map(p => (
                 <div key={p.id} className="py-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
                   <span className="font-semibold w-28 shrink-0">{fmtFecha(p.fecha)}</span>
-                  <span className="flex-1 min-w-[160px] break-words">{p.motivo || "Sin motivo"}
+                  <span className="flex-1 min-w-[160px] break-words">{textoPermiso(p) || "Sin motivo"}
                     {p.observaciones && <span className="block text-xs text-slate-400">{p.observaciones}</span>}
                   </span>
                   {p.archivo_guardado && <span className="text-xs text-slate-400 flex items-center gap-1"><Paperclip size={12} />Con documento</span>}

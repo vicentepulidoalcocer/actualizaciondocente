@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { guardarArchivo, leerArchivo, eliminarArchivo, MAX_FILE_B64 } from "./lib/nube";
+import { TIPOS_PERMISO, detallePermiso, textoPermiso, fechaLarga } from "./lib/permisos";
 const ReporteMensualRH = React.lazy(() => import("./ReporteMensualRH"));
 
 /* ---------------- utilidades de fecha y tiempo ---------------- */
@@ -284,6 +285,7 @@ function MisPermisos({ usuarioId }) {
             </span>
           </div>
           {f.motivo && <p className="text-sm text-slate-700">{f.motivo}</p>}
+          {detallePermiso(f) && <p className="text-xs font-semibold text-sky-800">{detallePermiso(f)}</p>}
           {f.observaciones && (
             <p className="text-xs text-slate-500 bg-slate-50 rounded-lg p-2">{f.observaciones}</p>
           )}
@@ -792,7 +794,15 @@ function PanelPermisos({ user, usuarios, esAdmin = false }) {
   const guardar = async () => {
     if (!form.usuario_id) { setErrForm("Elige a la persona."); return; }
     if (!form.fecha) { setErrForm("Elige la fecha del permiso."); return; }
-    if (!form.motivo.trim()) { setErrForm("Escribe el motivo del permiso."); return; }
+    if (!form.tipo) { setErrForm("Elige el motivo del permiso."); return; }
+    if (form.tipo === "otro" && !form.otro.trim()) { setErrForm("Escribe cuál es el motivo."); return; }
+    if (form.tipo === "salida_anticipada" && !form.hora_salida) { setErrForm("Escribe la hora de salida."); return; }
+    if (form.tipo === "intercambio") {
+      if (!form.fecha_reposicion) { setErrForm("Elige el día que asistirá en su lugar."); return; }
+      if (form.fecha_reposicion === form.fecha) { setErrForm("El día que asistirá debe ser distinto al día que faltará."); return; }
+    }
+    const motivoTxt = form.tipo === "otro" ? form.otro.trim()
+      : TIPOS_PERMISO.find(([k]) => k === form.tipo)[1];
     setGuardando(true); setErrForm("");
 
     // Aviso si ya existe un permiso de esa persona ese mismo día
@@ -832,7 +842,10 @@ function PanelPermisos({ user, usuarios, esAdmin = false }) {
       id,
       usuario_id: form.usuario_id,
       fecha: form.fecha,
-      motivo: form.motivo.trim(),
+      motivo: motivoTxt,
+      tipo: form.tipo,
+      hora_salida: form.tipo === "salida_anticipada" ? form.hora_salida : null,
+      fecha_reposicion: form.tipo === "intercambio" ? form.fecha_reposicion : null,
       observaciones: (form.observaciones || "").trim(),
       archivo_nombre: archivoNombre,
       archivo_guardado: archivoGuardado,
@@ -874,7 +887,8 @@ function PanelPermisos({ user, usuarios, esAdmin = false }) {
         </p>
         <button className={btnPrim + " !px-3 !py-1.5"}
           onClick={() => {
-            setForm({ usuario_id: "", fecha: isoDe(new Date()), motivo: "", observaciones: "", _archivo: null });
+            setForm({ usuario_id: "", fecha: isoDe(new Date()), tipo: "", otro: "", hora_salida: "",
+              fecha_reposicion: "", observaciones: "", _archivo: null });
             setErrForm("");
           }}>
           Registrar permiso
@@ -893,15 +907,43 @@ function PanelPermisos({ user, usuarios, esAdmin = false }) {
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-slate-600">Fecha del permiso</span>
-            <input type="date" className={inputCls} value={form.fecha}
-              onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
-          </label>
-          <label className="block">
             <span className="text-xs font-semibold text-slate-600">Motivo</span>
-            <input className={inputCls} maxLength={200} placeholder="Comisión oficial, asunto familiar…"
-              value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })} />
+            <select className={inputCls} value={form.tipo}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              <option value="">— Elige el motivo —</option>
+              {TIPOS_PERMISO.map(([k, t]) => <option key={k} value={k}>{k === "otro" ? "Otro (escribir)" : t}</option>)}
+            </select>
           </label>
+          {form.tipo === "otro" && (
+            <label className="block">
+              <span className="text-xs font-semibold text-slate-600">¿Cuál es el motivo?</span>
+              <input className={inputCls} maxLength={200} placeholder="Escribe el motivo"
+                value={form.otro} onChange={(e) => setForm({ ...form, otro: e.target.value })} />
+            </label>
+          )}
+          <div className={`grid gap-3 ${form.tipo === "intercambio" || form.tipo === "salida_anticipada" ? "sm:grid-cols-2" : ""}`}>
+            <label className="block">
+              <span className="text-xs font-semibold text-slate-600">
+                {form.tipo === "intercambio" ? "Día que faltará" : "Fecha del permiso"}
+              </span>
+              <input type="date" className={inputCls} value={form.fecha}
+                onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
+            </label>
+            {form.tipo === "intercambio" && (
+              <label className="block">
+                <span className="text-xs font-semibold text-slate-600">Día que asistirá en su lugar</span>
+                <input type="date" className={inputCls} value={form.fecha_reposicion}
+                  onChange={(e) => setForm({ ...form, fecha_reposicion: e.target.value })} />
+              </label>
+            )}
+            {form.tipo === "salida_anticipada" && (
+              <label className="block">
+                <span className="text-xs font-semibold text-slate-600">Hora de salida</span>
+                <input type="time" className={inputCls} value={form.hora_salida}
+                  onChange={(e) => setForm({ ...form, hora_salida: e.target.value })} />
+              </label>
+            )}
+          </div>
           <label className="block">
             <span className="text-xs font-semibold text-slate-600">Observaciones (opcional)</span>
             <textarea className={inputCls + " resize-none"} rows={2} maxLength={500}
@@ -988,6 +1030,7 @@ function PanelPermisos({ user, usuarios, esAdmin = false }) {
                 <div className="text-sm font-semibold break-words">{nombreDe(f.usuario_id)}</div>
                 <div className="text-xs text-slate-500">{fmtFechaDia(f.fecha)}</div>
                 {f.motivo && <p className="text-sm text-slate-700 break-words">{f.motivo}</p>}
+                {detallePermiso(f) && <p className="text-xs font-semibold text-sky-800">{detallePermiso(f)}</p>}
                 {f.observaciones && (
                   <p className="text-xs text-slate-500 bg-slate-50 rounded-lg p-2 break-words">{f.observaciones}</p>
                 )}
@@ -1569,8 +1612,9 @@ export function ResumenRH({ usuarios = [], irRH }) {
       const pDesde = isoDe(hoyLunes), pHasta = isoDe(sumarDias(hoyLunes, 6));
       const [ult, pe] = await Promise.all([
         supabase.from("checadas").select("fecha").order("fecha", { ascending: false }).limit(1),
-        supabase.from("permisos_personal").select("id, usuario_id, fecha, motivo")
-          .gte("fecha", pDesde).lte("fecha", pHasta).order("fecha"),
+        supabase.from("permisos_personal").select("id, usuario_id, fecha, motivo, tipo, hora_salida, fecha_reposicion")
+          .or(`and(fecha.gte.${pDesde},fecha.lte.${pHasta}),and(fecha_reposicion.gte.${pDesde},fecha_reposicion.lte.${pHasta})`)
+          .order("fecha"),
       ]);
       const ultima = ult.data?.[0]?.fecha;
       let semana = null;
@@ -1588,7 +1632,16 @@ export function ResumenRH({ usuarios = [], irRH }) {
       }
       if (!vivo) return;
       if (ult.error || pe.error) setErr((ult.error || pe.error).message);
-      setDatos({ semana, permisos: pe.data || [], hoyLunes });
+      /* Un intercambio de días aparece en los dos días: el que falta
+         (como permiso) y el que asiste en su lugar (como reposición). */
+      const enSemana = (iso) => iso && iso >= pDesde && iso <= pHasta;
+      const filasPe = pe.data || [];
+      const lista = [
+        ...filasPe.filter((p) => enSemana(p.fecha)).map((p) => ({ ...p, clave: p.id })),
+        ...filasPe.filter((p) => enSemana(p.fecha_reposicion)).map((p) => ({
+          ...p, clave: p.id + "_r", reposicion: true, fechaOriginal: p.fecha, fecha: p.fecha_reposicion })),
+      ].sort((a, b) => a.fecha.localeCompare(b.fecha));
+      setDatos({ semana, permisos: lista, hoyLunes });
     })();
     return () => { vivo = false; };
   }, []);
@@ -1611,7 +1664,8 @@ export function ResumenRH({ usuarios = [], irRH }) {
   const firmados = personal.filter((u) => semana.firmaron.has(u.id));
   const sinFirmar = personal.filter((u) => !semana.firmaron.has(u.id));
   const pct = personal.length ? Math.round((100 * firmados.length) / personal.length) : 0;
-  const personasPermiso = new Set(permisos.map((p) => p.usuario_id)).size;
+  const soloPermisos = permisos.filter((p) => !p.reposicion);
+  const personasPermiso = new Set(soloPermisos.map((p) => p.usuario_id)).size;
 
   return (
     <div className="space-y-4">
@@ -1636,7 +1690,7 @@ export function ResumenRH({ usuarios = [], irRH }) {
         </Card>
         <Card className="p-4">
           <div className="text-[11px] uppercase font-semibold text-slate-400">Permisos esta semana</div>
-          <div className="text-2xl font-bold" style={{ fontFamily: "'Archivo', sans-serif" }}>{permisos.length}</div>
+          <div className="text-2xl font-bold" style={{ fontFamily: "'Archivo', sans-serif" }}>{soloPermisos.length}</div>
           <div className="text-xs text-slate-500">{personasPermiso} persona{personasPermiso === 1 ? "" : "s"}</div>
         </Card>
         <Card className="p-4">
@@ -1678,10 +1732,12 @@ export function ResumenRH({ usuarios = [], irRH }) {
           ) : (
             <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
               {permisos.map((p) => (
-                <li key={p.id} className="py-2 text-sm">
+                <li key={p.clave} className="py-2 text-sm">
                   <div className="font-medium break-words">{nombreDe(p.usuario_id)}</div>
                   <div className="text-xs text-slate-500 break-words">
-                    {(() => { const t = fmtFechaDia(p.fecha).replace(/ de \d{4}$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); })()} · {p.motivo}
+                    {(() => { const t = fmtFechaDia(p.fecha).replace(/ de \d{4}$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); })()} · {p.reposicion
+                      ? <span className="font-semibold text-emerald-700">Asiste por intercambio del {fechaLarga(p.fechaOriginal)}</span>
+                      : textoPermiso(p)}
                   </div>
                 </li>
               ))}

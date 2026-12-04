@@ -15,6 +15,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { FileText, Loader2, Download } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { textoPermiso, fechaCorta as fechaCortaPermiso } from "./lib/permisos";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
   "septiembre", "octubre", "noviembre", "diciembre"];
@@ -69,10 +70,18 @@ function armar(usuarios, checadas, permisos, soloId) {
     return porUsuario.get(id);
   };
   checadas.forEach((c) => { if (c.usuario_id) de(c.usuario_id).set(c.fecha, { ...c, permisos: [] }); });
+  const dia = (id, fecha) => {
+    const dias = de(id);
+    if (!dias.has(fecha)) dias.set(fecha, { fecha, permisos: [], reposiciones: [] });
+    const d = dias.get(fecha);
+    d.permisos = d.permisos || []; d.reposiciones = d.reposiciones || [];
+    return d;
+  };
   permisos.forEach((p) => {
-    const dias = de(p.usuario_id);
-    if (!dias.has(p.fecha)) dias.set(p.fecha, { fecha: p.fecha, permisos: [] });
-    dias.get(p.fecha).permisos.push(p.motivo);
+    if (p.fecha >= p._desde && p.fecha <= p._hasta) dia(p.usuario_id, p.fecha).permisos.push(textoPermiso(p));
+    // Intercambio de días: el día que asiste en su lugar también aparece
+    if (p.fecha_reposicion && p.fecha_reposicion >= p._desde && p.fecha_reposicion <= p._hasta)
+      dia(p.usuario_id, p.fecha_reposicion).reposiciones.push(`Asiste por intercambio del ${fechaCortaPermiso(p.fecha)}`);
   });
 
   return usuarios
@@ -85,9 +94,10 @@ function armar(usuarios, checadas, permisos, soloId) {
         const nota = traduceNota(d.nota);
         if (d.entrada && !d.salida) obs.push("Sin registro de salida");
         if (!d.entrada && d.salida) obs.push("Sin registro de entrada");
-        if (!d.entrada && !d.salida && !d.permisos.length && !nota && !omitida(d.nota)) obs.push("Sin registro");
+        if (!d.entrada && !d.salida && !d.permisos.length && !(d.reposiciones || []).length && !nota && !omitida(d.nota)) obs.push("Sin registro");
         if (nota) obs.push(nota);
         d.permisos.forEach((m) => obs.push(`Permiso: ${m}`));
+        (d.reposiciones || []).forEach((m) => obs.push(m));
         const incompleto = !!(d.entrada || d.salida) && !(d.entrada && d.salida);
         return { fecha: d.fecha, entrada: hhmm(d.entrada), salida: hhmm(d.salida),
           segundos: d.segundos || 0, obs: obs.join(" · "), incompleto, permiso: d.permisos.length > 0,
@@ -282,10 +292,11 @@ export default function ReporteMensualRH({ usuarios = [] }) {
         const [ch, pe] = await Promise.all([
           todas(() => supabase.from("checadas").select("usuario_id, fecha, entrada, salida, segundos, nota")
             .gte("fecha", desde).lte("fecha", hasta).not("usuario_id", "is", null).order("fecha").order("id")),
-          todas(() => supabase.from("permisos_personal").select("usuario_id, fecha, motivo")
-            .gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id")),
+          todas(() => supabase.from("permisos_personal").select("usuario_id, fecha, motivo, tipo, hora_salida, fecha_reposicion")
+            .or(`and(fecha.gte.${desde},fecha.lte.${hasta}),and(fecha_reposicion.gte.${desde},fecha_reposicion.lte.${hasta})`)
+            .order("fecha").order("id")),
         ]);
-        if (vivo) setDatos({ ch, pe });
+        if (vivo) setDatos({ ch, pe: pe.map((p) => ({ ...p, _desde: desde, _hasta: hasta })) });
       } catch (e) { if (vivo) { setErr(e.message); setDatos({ ch: [], pe: [] }); } }
       if (vivo) setCargando(false);
     })();
