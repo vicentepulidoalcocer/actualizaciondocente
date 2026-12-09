@@ -438,6 +438,23 @@ function DetalleAlumno({ alumno, docs, user, volver, recargar }) {
     } catch (e) { alert("No se pudieron borrar: " + e.message); }
   };
 
+  /* Quita al alumno del servicio social por completo: sus PDF, su
+     registro, sus entregas y sus avisos. Útil para pruebas o errores. */
+  const eliminarAlumno = async () => {
+    const t = window.prompt(`Se eliminará a ${alumno.nombre} del servicio social: sus PDF, sus entregas, observaciones y avisos. Dejará de ver el menú en su portal. No se puede deshacer.\n\nEscribe BORRAR para confirmar:`);
+    if (t !== "BORRAR") return;
+    try {
+      const rutas = docs.map((d) => d.ruta).filter(Boolean);
+      if (rutas.length) await llamar({ accion: "borrar", rutas });
+      const n = await supabase.from("ss_notifs_alumno").delete().eq("matricula", alumno.matricula);
+      if (n.error) throw n.error;
+      const a = await supabase.from("ss_alumnos").delete().eq("matricula", alumno.matricula);
+      if (a.error) throw a.error;
+      await recargar();
+      volver();
+    } catch (e) { alert("No se pudo eliminar: " + e.message); }
+  };
+
   return (
     <div className="space-y-3">
       <button className="text-sm font-semibold text-slate-500 hover:text-[#1a2340] flex items-center gap-1" onClick={volver}><ChevronLeft size={16} />Todos los alumnos</button>
@@ -470,7 +487,10 @@ function DetalleAlumno({ alumno, docs, user, volver, recargar }) {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="w-4 h-4 accent-[#1a2340]" checked={ajustes.activo}
             onChange={(e) => setAjustes({ ...ajustes, activo: e.target.checked })} />Activo en servicio social (si lo desmarcas, el alumno deja de ver el menú)</label>
           <div className="flex flex-wrap justify-between gap-2 pt-1">
-            <button className="text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1" onClick={borrarArchivos}><Trash2 size={13} />Borrar los PDF de este alumno</button>
+            <div className="flex flex-col gap-1.5">
+              <button className="text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1" onClick={borrarArchivos}><Trash2 size={13} />Borrar los PDF de este alumno</button>
+              <button className="text-xs font-semibold text-rose-700 hover:underline flex items-center gap-1" onClick={eliminarAlumno}><Trash2 size={13} />Eliminar del servicio social (todo)</button>
+            </div>
             <div className="flex gap-2">
               <button className={btnSec} onClick={() => setAjustes(null)}>Cancelar</button>
               <button className={btnPrim} onClick={guardarAjustes}>Guardar</button>
