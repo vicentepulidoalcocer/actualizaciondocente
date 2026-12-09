@@ -7,7 +7,7 @@ import {
   FolderOpen, User, Activity, ShieldCheck, Menu, X, Megaphone,
   Paperclip, Link2, Archive, Send, Sparkles, CalendarDays, ScanLine, RefreshCw, FileSpreadsheet,
   Image as ImageIcon, HardDrive, History
-, Save, ChevronDown } from "lucide-react";
+, Save, ChevronDown, Handshake } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie,
   Cell, LineChart, Line, Legend, CartesianGrid, LabelList
@@ -34,6 +34,8 @@ const ResumenRH = React.lazy(() => import("./AsistenciaDocente").then(m => ({ de
 const Finanzas = React.lazy(() => import("./Finanzas"));
 const Ausentes = React.lazy(() => import("./Ausentes"));
 const Siseems = React.lazy(() => import("./Siseems"));
+const ServicioSocial = React.lazy(() => import("./ServicioSocial"));
+const ResumenServicioSocial = React.lazy(() => import("./ServicioSocial").then(m => ({ default: m.ResumenServicioSocial })));
 const Bitacora = React.lazy(() => import("./Bitacora"));
 import { VistaDocumento, posiblesDuplicados, AvisoDuplicados } from "./Revision";
 const ExpedientesIncompletos = React.lazy(() => import("./ExpedientesIncompletos"));
@@ -93,6 +95,7 @@ const NOMBRE_ROL = {
   administrativo: "Control escolar",
   coord_tutorias: "Coordinación de Tutorías",
   jefe_rh: "Jefe de Recursos Humanos",
+  jefe_vinculacion: "Jefe de Vinculación",
   personal_administrativo: "Personal administrativo",
   coord_baetam: "Coordinación BAETAM",
   docente: "Docente",
@@ -104,11 +107,16 @@ const esRolTutorias = (r) => r === "admin" || r === "coord_tutorias";
 const esRolRH = (r) => r === "admin" || r === "jefe_rh";
 /* Asistencia BAETAM: aparte de la escolarizada, con su propio padrón */
 const esRolBaetam = (r) => r === "admin" || r === "coord_baetam";
+/* Vinculación (servicio social): Dirección y el Jefe de Vinculación */
+const esRolVinculacion = (r) => r === "admin" || r === "jefe_vinculacion";
+/* Pueden subir y editar calendarios */
+const esEditorCalendario = (r) => esRolAcademico(r) || r === "jefe_vinculacion";
 /* Roles que tienen un tablero de inicio. Los demás aterrizan en su
    pantalla de trabajo: si esta lista no existiera, cualquier rol
    nuevo caería en el tablero del docente por omisión. */
 const tieneTablero = (r) =>
-  r === "admin" || r === "jefe_formacion" || r === "jefe_academico" || r === "docente" || r === "jefe_rh";
+  r === "admin" || r === "jefe_formacion" || r === "jefe_academico" || r === "docente" || r === "jefe_rh"
+  || r === "jefe_vinculacion";
 /* Pantalla en la que inicia cada rol al entrar */
 const paginaInicial = (r) =>
   tieneTablero(r) ? "dashboard"
@@ -755,7 +763,7 @@ const nAsignaciones = (n) => `${n} ${Number(n) === 1 ? "asignación" : "asignaci
    solo a los docentes activos, igual que siempre (sus acuses y su avance
    no cambian). Los nuevos guardan { tipo: "grupos", grupos: [...] } con
    uno o varios de los grupos de GRUPOS_AVISO. */
-const ROLES_JEFE_DEPTO = ["jefe_formacion", "jefe_academico", "jefe_rh"];
+const ROLES_JEFE_DEPTO = ["jefe_formacion", "jefe_academico", "jefe_rh", "jefe_vinculacion"];
 /* Control Escolar y Tutorías no son jefaturas: son responsables de programas */
 const ROLES_RESPONSABLE = ["administrativo", "coord_tutorias"];
 const GRUPOS_AVISO = [
@@ -926,7 +934,7 @@ function SaludoTablero({ db, user, irA }) {
     { ico: FileText, txt: `+${entregasSemana} entrega${entregasSemana === 1 ? "" : "s"} esta semana`, on: entregasSemana > 0, tono: "bg-sky-400/20 text-sky-100" },
   ].filter(c => !(user.rol === "jefe_academico" && c.ico !== FileText)   // el Jefe Académico no maneja horas ni constancias
             && !(user.rol === "jefe_formacion" && c.ico === FileText)   // y el de Formación no maneja entregas
-            && user.rol !== "jefe_rh");                                  // RH tiene su propio resumen
+            && user.rol !== "jefe_rh" && user.rol !== "jefe_vinculacion"); // RH y Vinculación tienen su propio resumen
   return (
     <div className="rounded-3xl bg-gradient-to-br from-[#1a2340] to-[#2f3d6b] text-white p-5 sm:p-6 mb-5 relative overflow-hidden">
       <img src={MASCOTA} alt="" className="absolute -right-3 -bottom-5 w-24 sm:w-28 object-contain opacity-90 pointer-events-none" />
@@ -1314,6 +1322,9 @@ export default function App() {
       { id: "asistencia_docente", label: "Asistencia del personal", icono: Clock },
       { id: "docentes", label: "Docentes y administrativos", icono: Users },
     ]},
+    { id: "g_vinculacion", label: "Vinculación", icono: Handshake, hijos: [
+      { id: "servicio_social", label: "Servicio Social", icono: GraduationCap, nuevo: true },
+    ]},
     { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "finanzas", label: "Finanzas", icono: TrendingUp },
     { id: "ranking_general", label: "Ranking general", icono: Medal },
@@ -1346,6 +1357,13 @@ export default function App() {
     { id: "paec", label: "PAEC", icono: IconoPaec }, // PAEC
     { id: "avisos", label: "Avisos", icono: Megaphone },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
+  ] : user.rol === "jefe_vinculacion" ? [
+    { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
+    { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
+    { id: "calendario", label: "Calendarios", icono: CalendarDays },
+    { id: "g_vinculacion", label: "Vinculación", icono: Handshake, hijos: [
+      { id: "servicio_social", label: "Servicio Social", icono: GraduationCap },
+    ]},
   ] : user.rol === "jefe_rh" ? [
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
     { id: "avisos", label: "Avisos", icono: Megaphone },
@@ -1469,12 +1487,22 @@ export default function App() {
           {/* "key" hace que cada sección entre con una transición suave */}
           <div key={pagina} className="portal-entrada">
           {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "docente" && <SaludoTablero db={db} user={user} irA={irA} />}
+          {pagina === "dashboard" && user.rol === "jefe_vinculacion" && (
+            <React.Suspense fallback={<EsqueletoSeccion />}>
+              <ResumenServicioSocial irA={irA} />
+            </React.Suspense>
+          )}
+          {pagina === "servicio_social" && esRolVinculacion(user.rol) && (
+            <React.Suspense fallback={<EsqueletoSeccion />}>
+              <ServicioSocial user={user} />
+            </React.Suspense>
+          )}
           {pagina === "dashboard" && user.rol === "jefe_rh" && (
             <React.Suspense fallback={<EsqueletoSeccion />}>
               <ResumenRH usuarios={db.users} irRH={() => irA("asistencia_docente")} />
             </React.Suspense>
           )}
-          {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "jefe_rh" && (user.rol === "jefe_academico"
+          {pagina === "dashboard" && tieneTablero(user.rol) && user.rol !== "jefe_rh" && user.rol !== "jefe_vinculacion" && (user.rol === "jefe_academico"
             ? <DashboardAcademico db={db} irA={irA} />
             : user.rol === "admin"
               ? <DashboardGeneral db={db} irA={irA} />
@@ -1526,7 +1554,7 @@ export default function App() {
             </React.Suspense>
           )}
           {pagina === "tutorias" && esRolTutorias(user.rol) && <PanelTutorias db={db} irA={irA} />}
-          {pagina === "calendario" && user.rol !== "coord_baetam" && <PantallaCalendarios db={db} user={user} mutar={mutar} puedeEditar={esRolAcademico(user.rol)} />}
+          {pagina === "calendario" && user.rol !== "coord_baetam" && <PantallaCalendarios db={db} user={user} mutar={mutar} puedeEditar={esEditorCalendario(user.rol)} />}
           {pagina === "programas" && (esRolAcademico(user.rol)
             ? <ProgramasEstudio db={db} user={user} mutar={mutar} />
             : <ProgramasDocente db={db} />)}
@@ -3908,6 +3936,8 @@ function JefesDepartamento({ db, mutar }) {
       "Revisa planes de trabajo, fichas de identificación e informes de los tutores; publica avisos."],
     ["jefe_rh", "Jefe de Recursos Humanos",
       "Carga semanalmente el reporte del checador y consulta la asistencia de todo el personal."],
+    ["jefe_vinculacion", "Jefe del Depto. de Vinculación",
+      "Servicio Social: inscribe alumnos, sube formatos, revisa sus documentos y emite las cartas. También avisos y calendarios."],
     ["coord_baetam", "Coordinación BAETAM",
       "Asistencia BAETAM con códigos QR: su propio padrón de alumnos, historial, seguimiento y mensajes a tutores. No ve la asistencia escolarizada."],
   ];

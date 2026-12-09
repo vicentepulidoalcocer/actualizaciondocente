@@ -42,7 +42,7 @@ const ACCIONES = {
 const ROLES = {
   admin: "Administración", administrativo: "Control escolar", coord_baetam: "Coord. BAETAM",
   docente: "Docente", jefe_academico: "Jefatura académica", jefe_formacion: "Jefatura de formación",
-  jefe_rh: "Recursos humanos", coord_tutorias: "Tutorías", personal_administrativo: "Personal administrativo",
+  jefe_rh: "Recursos humanos", jefe_vinculacion: "Vinculación", coord_tutorias: "Tutorías", personal_administrativo: "Personal administrativo",
 };
 // Campos que no aportan al leer el cambio
 const OCULTOS = new Set(["id", "creado", "creado_en", "actualizado", "actualizado_en", "updated_at", "registrado_por", "data"]);
