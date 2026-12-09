@@ -1361,9 +1361,7 @@ export default function App() {
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
     { id: "avisos", label: "Avisos y Circulares", icono: Megaphone },
     { id: "calendario", label: "Calendarios", icono: CalendarDays },
-    { id: "g_vinculacion", label: "Vinculación", icono: Handshake, hijos: [
-      { id: "servicio_social", label: "Servicio Social", icono: GraduationCap },
-    ]},
+    { id: "servicio_social", label: "Servicio Social", icono: GraduationCap },
   ] : user.rol === "jefe_rh" ? [
     { id: "dashboard", label: "Dashboard", icono: LayoutDashboard },
     { id: "avisos", label: "Avisos", icono: Megaphone },
@@ -1740,8 +1738,9 @@ function DashboardGeneral({ db, irA }) {
   const tabs = [
     ["formacion", "Formación Docente", Award],
     ["academico", "Académico y Competencias", FileCheck],
-    ["docente", "Por docente", Users],
     ["rh", "Recursos Humanos", Clock],
+    ["servicio", "Servicio Social", GraduationCap],
+    ["docente", "Por docente", Users],
   ];
   return (
     <div className="space-y-4">
@@ -1759,6 +1758,11 @@ function DashboardGeneral({ db, irA }) {
       {area === "rh" && (
         <React.Suspense fallback={<EsqueletoSeccion />}>
           <ResumenRH usuarios={db.users} irRH={() => irA("asistencia_docente")} />
+        </React.Suspense>
+      )}
+      {area === "servicio" && (
+        <React.Suspense fallback={<EsqueletoSeccion />}>
+          <ResumenServicioSocial irA={irA} />
         </React.Suspense>
       )}
     </div>
