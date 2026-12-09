@@ -1739,7 +1739,7 @@ function DashboardGeneral({ db, irA }) {
     ["formacion", "Formación Docente", Award],
     ["academico", "Académico y Competencias", FileCheck],
     ["rh", "Recursos Humanos", Clock],
-    ["servicio", "Servicio Social", GraduationCap],
+    ["servicio", "Vinculación", Handshake],
     ["docente", "Por docente", Users],
   ];
   return (
