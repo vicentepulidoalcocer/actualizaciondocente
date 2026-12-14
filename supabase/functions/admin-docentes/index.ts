@@ -4,6 +4,11 @@
 // Solo puede usarla un usuario cuyo perfil sea 'admin' y esté activo.
 // Usa la SERVICE_ROLE_KEY, que Supabase inyecta automáticamente como
 // variable de entorno en las funciones Edge.
+//
+// Contraseñas: mínimo 10 caracteres, con letras y números. Toda cuenta
+// creada o con contraseña restablecida queda marcada con
+// user_metadata.debe_cambiar_pass = true: el portal le pide elegir una
+// contraseña propia la primera vez que entra.
 // ================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -13,6 +18,16 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const PASS_MIN = 10;
+function problemaPass(p: unknown): string {
+  const t = String(p || "");
+  if (t.length < PASS_MIN) return `La contraseña debe tener al menos ${PASS_MIN} caracteres.`;
+  if (!/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(t) || !/\d/.test(t)) return "La contraseña debe combinar letras y números.";
+  if (["docente123", "1234567890", "0123456789", "contraseña", "contrasena", "password12", "cbta291cbta", "qwertyuiop"]
+    .includes(t.toLowerCase()) || /^(.)\1+$/.test(t)) return "Esa contraseña es demasiado fácil de adivinar.";
+  return "";
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -39,29 +54,61 @@ Deno.serve(async (req) => {
     const accion = cuerpo.accion;
 
     if (accion === "crear") {
-      const { email, password, nombre, area, asignaturas, antiguedad } = cuerpo;
+      const { email, password, nombre, area, asignaturas, rol } = cuerpo;
       if (!email || !password || !nombre) {
         return Response.json({ error: "Faltan datos: nombre, correo y contraseña inicial." }, { status: 400, headers: CORS });
       }
+      const prob = problemaPass(password);
+      if (prob) return Response.json({ error: prob }, { status: 400, headers: CORS });
+      // Roles que la administración puede crear desde la aplicación.
+      // Si llega un rol que NO esté en esta lista, la cuenta se crea
+      // como docente sin avisar. Por eso, al agregar un rol nuevo al
+      // portal hay que agregarlo TAMBIÉN aquí, y permitirlo en la
+      // restricción perfiles_rol_check de la base de datos.
+      const ROLES_PERMITIDOS = [
+        "docente",
+        "jefe_formacion",
+        "jefe_academico",
+        "administrativo",
+        "coord_tutorias",
+        "jefe_rh",                  // Jefatura de Recursos Humanos
+        "personal_administrativo",  // Personal administrativo del plantel
+        "coord_baetam",             // Coordinación BAETAM (asistencia aparte)
+        "jefe_vinculacion",         // Jefatura de Vinculación (servicio social)
+      ];
+      const rolFinal = ROLES_PERMITIDOS.includes(rol) ? rol : "docente";
       const { data, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { nombre },
+        email, password, email_confirm: true, user_metadata: { nombre, debe_cambiar_pass: true },
       });
       if (error) return Response.json({ error: error.message }, { status: 400, headers: CORS });
 
-      // El trigger de la base ya creó el perfil; completamos sus datos
-      await admin.from("perfiles").update({
-        data: { nombre, area: area || "", asignaturas: asignaturas || "", antiguedad: antiguedad || "" },
+      // El trigger de la base ya creó el perfil; completamos rol y datos
+      const { error: eRol } = await admin.from("perfiles").update({
+        rol: rolFinal,
+        data: { nombre, area: area || "", asignaturas: asignaturas || "" },
       }).eq("id", data.user.id);
 
-      return Response.json({ id: data.user.id }, { headers: CORS });
+      // Si el rol no se pudo guardar, la cuenta quedaría como docente
+      // sin que nadie se entere. Mejor avisarlo de inmediato.
+      if (eRol) {
+        return Response.json({
+          error: `La cuenta se creó, pero no se pudo asignar el rol "${rolFinal}": ${eRol.message}`,
+          id: data.user.id,
+        }, { status: 400, headers: CORS });
+      }
+
+      return Response.json({ id: data.user.id, rol: rolFinal }, { headers: CORS });
     }
 
     if (accion === "reset_pass") {
       const { id, password } = cuerpo;
-      if (!id || !password || password.length < 6) {
-        return Response.json({ error: "La nueva contraseña debe tener al menos 6 caracteres." }, { status: 400, headers: CORS });
-      }
-      const { error } = await admin.auth.admin.updateUserById(id, { password });
+      if (!id) return Response.json({ error: "Faltan datos." }, { status: 400, headers: CORS });
+      const prob = problemaPass(password);
+      if (prob) return Response.json({ error: prob }, { status: 400, headers: CORS });
+      // Conservar los demás datos de la cuenta y marcar el cambio obligatorio
+      const { data: actual } = await admin.auth.admin.getUserById(id);
+      const meta = { ...(actual?.user?.user_metadata || {}), debe_cambiar_pass: true };
+      const { error } = await admin.auth.admin.updateUserById(id, { password, user_metadata: meta });
       if (error) return Response.json({ error: error.message }, { status: 400, headers: CORS });
       return Response.json({ ok: true }, { headers: CORS });
     }

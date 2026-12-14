@@ -1025,6 +1025,20 @@ const Campo = ({ label, children, detectado }) => (
 );
 
 const inputCls = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white";
+
+/* ---------- Contraseñas: reglas mínimas para TODAS las cuentas ----------
+   Mínimo 10 caracteres, con letras y números, y que no sea una de las
+   contraseñas obvias. Devuelve el problema en texto, o "" si está bien. */
+const PASS_MIN = 10;
+const PASS_OBVIAS = ["docente123", "1234567890", "0123456789", "contraseña", "contrasena", "password12", "cbta291cbta", "qwertyuiop"];
+function problemaPass(p) {
+  const t = String(p || "");
+  if (t.length < PASS_MIN) return `La contraseña debe tener al menos ${PASS_MIN} caracteres.`;
+  if (!/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(t) || !/\d/.test(t)) return "La contraseña debe combinar letras y números.";
+  if (PASS_OBVIAS.includes(t.toLowerCase()) || /^(.)\1+$/.test(t)) return "Esa contraseña es demasiado fácil de adivinar. Elige otra.";
+  return "";
+}
+const AYUDA_PASS = `Mínimo ${PASS_MIN} caracteres, con letras y números. No uses tu nombre, fechas ni una contraseña que uses en otro sitio.`;
 const btnPrim = "inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1a2340] text-white text-sm font-semibold hover:bg-[#2a3660] disabled:opacity-50 transition";
 const btnSec = "inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition";
 
@@ -1032,7 +1046,7 @@ const btnSec = "inline-flex items-center gap-2 px-4 py-2 rounded-xl border borde
    PANTALLA DE ACCESO
    ================================================================ */
 
-function Login() {
+function Login({ aviso }) {
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [err, setErr] = useState("");
@@ -1059,6 +1073,12 @@ function Login() {
           </p>
         </div>
         <Card className="p-6">
+          {aviso && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 flex gap-2">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+              <span>{aviso}</span>
+            </div>
+          )}
           <form onSubmit={entrar} className="space-y-4">
             <Campo label="Correo institucional">
               <input className={inputCls} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nombre@escuela.mx" required />
@@ -1083,6 +1103,63 @@ function Login() {
             ¡Bienvenido!<br />CBTA No. 291
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   CAMBIO DE CONTRASEÑA OBLIGATORIO
+   Aparece la primera vez que alguien entra con la contraseña que le
+   asignó la administración (o tras un restablecimiento). Hasta que
+   elija una propia, no puede usar el portal.
+   ================================================================ */
+function CambioObligatorio({ correo, listo, salir }) {
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [err, setErr] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const guardar = async (e) => {
+    e.preventDefault();
+    const prob = problemaPass(p1);
+    if (prob) { setErr(prob); return; }
+    if (p1 !== p2) { setErr("Las dos contraseñas no coinciden."); return; }
+    setGuardando(true); setErr("");
+    const { error } = await supabase.auth.updateUser({ password: p1, data: { debe_cambiar_pass: false } });
+    setGuardando(false);
+    if (error) {
+      setErr(/different|same/i.test(error.message) ? "La nueva contraseña debe ser distinta de la que te dieron."
+        : "No se pudo guardar: " + error.message);
+      return;
+    }
+    listo();
+  };
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#1a2340] p-4" style={{fontFamily:"'Inter', sans-serif"}}>
+      <div className="w-full max-w-md">
+        <div className="text-center mb-5">
+          <img src={LOGO} alt="CBTA No. 291" className="w-20 h-20 mx-auto mb-3 rounded-full bg-white p-1 shadow-lg" />
+          <h1 className="text-white text-xl font-bold" style={{fontFamily:"'Archivo', sans-serif"}}>Elige tu contraseña</h1>
+          <p className="text-slate-300 text-sm mt-1">Por seguridad, cambia la contraseña que te asignaron antes de continuar.</p>
+        </div>
+        <Card className="p-6">
+          <form onSubmit={guardar} className="space-y-4">
+            <input type="text" name="username" autoComplete="username" value={correo || ""} readOnly hidden aria-hidden="true" tabIndex={-1} />
+            <Campo label="Nueva contraseña">
+              <input className={inputCls} type="password" autoComplete="new-password" value={p1} onChange={e => setP1(e.target.value)} required />
+            </Campo>
+            <Campo label="Repítela">
+              <input className={inputCls} type="password" autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} required />
+            </Campo>
+            <p className="text-[11px] text-slate-500">{AYUDA_PASS}</p>
+            {err && <p className="text-sm text-rose-600 flex items-start gap-1.5"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{err}</p>}
+            <button className={btnPrim + " w-full justify-center"} disabled={guardando}>
+              {guardando && <Loader2 size={15} className="animate-spin" />}Guardar y entrar
+            </button>
+            <button type="button" className="w-full text-xs text-slate-400 hover:text-slate-600"
+              onClick={salir}>Salir</button>
+          </form>
+        </Card>
       </div>
     </div>
   );
@@ -1135,6 +1212,12 @@ export default function App() {
   const [db, setDb] = useState(null);
   const [user, setUser] = useState(null);
   const [sesion, setSesion] = useState(undefined); // undefined = aún no se sabe; null = sin sesión; string = id del usuario
+  /* Aviso para la pantalla de acceso cuando la sesión se cerró sola
+     (expiró, o se cerró la cuenta desde otro lugar) */
+  const [avisoSesion, setAvisoSesion] = useState("");
+  const saliendoAdrede = useRef(false);
+  /* La cuenta debe cambiar la contraseña que le asignaron */
+  const [debeCambiar, setDebeCambiar] = useState(false);
   const ultimaCarga = useRef(0);
   const cargadaPara = useRef(null); // id de usuario cuyos datos ya están cargados
   const [pagina, setPagina] = useState("dashboard");
@@ -1159,23 +1242,60 @@ export default function App() {
 
   useEffect(() => {
     if (!configurada) return;
-    supabase.auth.getSession().then(({ data }) => setSesion(data.session?.user?.id ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_ev, s) => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSesion(data.session?.user?.id ?? null);
+      setDebeCambiar(!!data.session?.user?.user_metadata?.debe_cambiar_pass);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((ev, s) => {
       // Solo interesa QUIÉN está conectado, no el token: así una renovación
       // de sesión no vuelve a montar la pantalla ni borra lo que se escribe.
       setSesion(prev => {
         const id = s?.user?.id ?? null;
         return prev === id ? prev : id;
       });
+      if (s?.user) setDebeCambiar(!!s.user.user_metadata?.debe_cambiar_pass);
+      if (ev === "SIGNED_IN") setAvisoSesion("");
+      // Se cerró sin que la persona pulsara "Salir": avisar en vez de dejar
+      // la pantalla con errores que confunden.
+      if (ev === "SIGNED_OUT") {
+        if (!saliendoAdrede.current) setAvisoSesion("Tu sesión se cerró (venció o se cerró desde otro lugar). Vuelve a entrar para continuar.");
+        saliendoAdrede.current = false;
+      }
     });
-    return () => sub.subscription.unsubscribe();
+    /* Al volver a la pestaña, confirmar con el servidor que la sesión sigue
+       viva. Si la cerraron en otro lugar, salir de inmediato con el aviso
+       (antes, la pantalla seguía abierta y todo fallaba sin explicación). */
+    const revisar = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      const { error } = await supabase.auth.getUser();
+      if (error && (error.status === 401 || error.status === 403 || /session|jwt|token/i.test(error.message || ""))) {
+        await supabase.auth.signOut({ scope: "local" });   // dispara SIGNED_OUT → aviso
+      }
+    };
+    document.addEventListener("visibilitychange", revisar);
+    window.addEventListener("focus", revisar);
+    return () => {
+      sub.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", revisar);
+      window.removeEventListener("focus", revisar);
+    };
+  }, []);
+
+  /* Salir a propósito: solo en ESTE aparato (las demás sesiones siguen) */
+  const salir = useCallback(() => {
+    saliendoAdrede.current = true;
+    setAvisoSesion("");
+    return supabase.auth.signOut({ scope: "local" });
   }, []);
 
   const recargar = useCallback(async (uid, esPrimeraCarga = false) => {
     const d = await cargarTodo(uid);
     const yo = d.users.find(u => u.id === uid);
     if (!yo || (yo.rol === "docente" && !yo.activo)) {
-      await supabase.auth.signOut();
+      saliendoAdrede.current = true;
+      await supabase.auth.signOut({ scope: "local" });
       throw new Error("Esta cuenta está desactivada. Contacta a la administración.");
     }
     snapRef.current = JSON.parse(JSON.stringify(d));
@@ -1278,7 +1398,7 @@ export default function App() {
 
   if (!user) return (
     <>
-      <Login />
+      <Login aviso={avisoSesion} />
       {errCarga && (
         <div className="fixed bottom-4 inset-x-0 flex justify-center px-4">
           <p className="bg-rose-600 text-white text-sm rounded-xl px-4 py-2 shadow-lg">{errCarga}</p>
@@ -1286,6 +1406,8 @@ export default function App() {
       )}
     </>
   );
+
+  if (debeCambiar) return <CambioObligatorio correo={user.email} listo={() => setDebeCambiar(false)} salir={salir} />;
 
   const esAdmin = user.rol === "admin";
   const misNotifs = db.notifs.filter(n => n.userId === user.id);
@@ -1439,7 +1561,7 @@ export default function App() {
             <div className="text-sm font-semibold">{user.nombre}</div>
             <div className="text-[11px] text-slate-300">{user.rol === "docente" ? (user.area || "Docente") : NOMBRE_ROL[user.rol]}</div>
           </div>
-          <button className="p-2 rounded-lg hover:bg-white/10" title="Cerrar sesión" onClick={() => supabase.auth.signOut()}><LogOut size={18} /></button>
+          <button className="p-2 rounded-lg hover:bg-white/10" title="Cerrar sesión" onClick={salir}><LogOut size={18} /></button>
         </div>
         <FranjaTema tema={tema} />
         {verNotifs && (
@@ -3217,7 +3339,8 @@ function MiCuenta({ user, soloTarjeta = false }) {
 
   const cambiar = async () => {
     setMsg(""); setErr("");
-    if (passNueva.length < 6) { setErr("La nueva contraseña debe tener al menos 6 caracteres."); return; }
+    const prob = problemaPass(passNueva);
+    if (prob) { setErr(prob); return; }
     if (passNueva !== passRepetir) { setErr("Las contraseñas nuevas no coinciden."); return; }
     if (passNueva === passActual) { setErr("La nueva contraseña debe ser distinta de la actual."); return; }
     setGuardando(true);
@@ -3257,7 +3380,7 @@ function MiCuenta({ user, soloTarjeta = false }) {
             value={passRepetir} onChange={e => setPassRepetir(e.target.value)} />
         </Campo>
       </div>
-      <p className="text-[11px] text-slate-400">Mínimo 6 caracteres. Evita usar tu nombre o fechas fáciles de adivinar.</p>
+      <p className="text-[11px] text-slate-400">{AYUDA_PASS}</p>
       {err && <p className="text-sm text-rose-600 flex items-center gap-1.5"><AlertTriangle size={14}/>{err}</p>}
       {msg && <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2">{msg}</p>}
       <button className={btnSec} disabled={guardando} onClick={cambiar}>
@@ -3950,8 +4073,8 @@ function JefesDepartamento({ db, mutar }) {
 
   const reemplazar = async () => {
     const f = form;
-    if (!f.nombre.trim() || !f.email.trim() || (f.pass || "").length < 6) {
-      setErr("Completa nombre, correo y una contraseña de al menos 6 caracteres."); return;
+    if (!f.nombre.trim() || !f.email.trim()) { setErr("Completa nombre y correo."); return; }
+    if (problemaPass(f.pass)) { setErr(problemaPass(f.pass)); return;
     }
     setGuardando(true); setErr("");
     try {
@@ -3978,9 +4101,9 @@ function JefesDepartamento({ db, mutar }) {
   };
 
   const restablecer = async (jefe) => {
-    const nueva = window.prompt(`Nueva contraseña para ${jefe.nombre} (mínimo 6 caracteres):`);
+    const nueva = window.prompt(`Contraseña temporal para ${jefe.nombre} (mínimo ${PASS_MIN} caracteres, con letras y números). Al entrar se le pedirá cambiarla:`);
     if (nueva === null) return;
-    if (nueva.length < 6) { alert("Debe tener al menos 6 caracteres."); return; }
+    if (problemaPass(nueva)) { alert(problemaPass(nueva)); return; }
     try {
       await restablecerPassword({ id: jefe.id, password: nueva });
       alert("Contraseña actualizada. Compártela con la persona de forma segura.");
@@ -8199,6 +8322,8 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
   const guardar = async () => {
     const e = editando;
     if (!e.nombre.trim() || !e.email.trim()) return;
+    if (!e.id && !e.nuevaPass) { setErrAlta("Escribe una contraseña inicial para la cuenta."); return; }
+    if (e.nuevaPass && problemaPass(e.nuevaPass)) { setErrAlta(problemaPass(e.nuevaPass)); return; }
     setGuardando(true); setErrAlta("");
     try {
       if (e.id) {
@@ -8220,7 +8345,7 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
       } else {
         // Crea la cuenta real (correo + contraseña) mediante la función Edge
         const creado = await crearDocente({
-          email: e.email.trim(), password: e.nuevaPass || "docente123",
+          email: e.email.trim(), password: e.nuevaPass,
           nombre: e.nombre, area: e.area || "", asignaturas: e.asignaturas || "",
         });
         await mutar(d => {
@@ -8322,7 +8447,7 @@ function Docentes({ db, mutar, irA, esAdmin = true }) {
               </select>
             </Campo>
             <Campo label="Asignatura(s) que imparte"><input className={inputCls} value={editando.asignaturas || ""} onChange={e => setEditando({ ...editando, asignaturas: e.target.value })} /></Campo>
-            <Campo label={editando.id ? "Nueva contraseña (opcional)" : "Contraseña inicial"}><input className={inputCls} value={editando.nuevaPass} onChange={e => setEditando({ ...editando, nuevaPass: e.target.value })} placeholder={editando.id ? "Dejar en blanco para no cambiar" : "docente123"} /></Campo>
+            <Campo label={editando.id ? "Nueva contraseña (opcional)" : "Contraseña inicial"}><input className={inputCls} value={editando.nuevaPass} onChange={e => setEditando({ ...editando, nuevaPass: e.target.value })} placeholder={editando.id ? "Dejar en blanco para no cambiar" : `Mínimo ${PASS_MIN} caracteres, letras y números`} /></Campo>
           </div>
           {errAlta && <p className="text-sm text-rose-600 mt-3 flex items-center gap-1.5"><AlertTriangle size={14} />{errAlta}</p>}
           <div className="flex justify-end gap-2 mt-4">
@@ -9261,8 +9386,8 @@ function PersonalAdministrativo({ db, mutar }) {
 
   const alta = async () => {
     const f = form;
-    if (!f.nombre.trim() || !f.email.trim() || (f.pass || "").length < 6) {
-      setErr("Completa nombre, correo y una contraseña de al menos 6 caracteres."); return;
+    if (!f.nombre.trim() || !f.email.trim()) { setErr("Completa nombre y correo."); return; }
+    if (problemaPass(f.pass)) { setErr(problemaPass(f.pass)); return;
     }
     setGuardando(true); setErr("");
     try {
@@ -9309,9 +9434,9 @@ function PersonalAdministrativo({ db, mutar }) {
   };
 
   const nuevaPass = async (p) => {
-    const np = window.prompt(`Nueva contraseña para ${p.nombre} (mínimo 6 caracteres):`);
+    const np = window.prompt(`Contraseña temporal para ${p.nombre} (mínimo ${PASS_MIN} caracteres, con letras y números). Al entrar se le pedirá cambiarla:`);
     if (np === null) return;
-    if (np.length < 6) { alert("Debe tener al menos 6 caracteres."); return; }
+    if (problemaPass(np)) { alert(problemaPass(np)); return; }
     try {
       await restablecerPassword({ id: p.id, password: np });
       alert("Contraseña actualizada. Compártela de forma segura.");
@@ -9377,7 +9502,7 @@ function PersonalAdministrativo({ db, mutar }) {
               <input className={inputCls} value={form.pass}
                 onChange={e => setForm({ ...form, pass: e.target.value })} />
               <p className="text-[11px] text-slate-400 mt-1">
-                Mínimo 6 caracteres. Compártesela de forma segura; podrá cambiarla desde su cuenta.
+                {AYUDA_PASS} Compártesela de forma segura: al entrar por primera vez se le pedirá cambiarla.
               </p>
             </Campo>
             {err && <p className="text-sm text-rose-600 flex items-start gap-1.5"><AlertTriangle size={14} className="mt-0.5 shrink-0"/>{err}</p>}
