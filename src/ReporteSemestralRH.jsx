@@ -61,6 +61,24 @@ function listaSemestres() {
 
 const porcentaje = (n, d) => (d ? `${Math.round((100 * n) / d)} %` : "—");
 
+/* Orden (dentro de cada grupo: docentes y personal administrativo) */
+const ORDENES = [
+  ["nombre", "Nombre"], ["dias", "Días trabajados"], ["horas", "Horas totales"],
+  ["puntuales", "Puntuales"], ["retardos", "Retardos"], ["puntualidad", "Puntualidad"],
+];
+const valorOrden = {
+  dias: (x) => x.dias, horas: (x) => x.segundos, puntuales: (x) => x.puntuales, retardos: (x) => x.retardos,
+  puntualidad: (x) => (x.conEntrada ? x.puntuales / x.conEntrada : -1),
+};
+function ordenar(personas, orden, asc) {
+  const grupo = (x) => (x.rol === "docente" ? 0 : 1);
+  const porNombre = (a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es");
+  const v = valorOrden[orden];
+  return [...personas].sort((a, b) => grupo(a) - grupo(b)
+    || (v ? (asc ? v(a) - v(b) : v(b) - v(a)) : 0)
+    || (orden === "nombre" && !asc ? porNombre(b, a) : porNombre(a, b)));
+}
+
 /* Arma el contenido (independiente del Word) */
 function armar(usuarios, checadas, permisos, sem, filtro) {
   // Días con permiso que justifican la llegada (todo menos salida anticipada)
@@ -241,6 +259,8 @@ export default function ReporteSemestralRH({ usuarios = [] }) {
   const semestres = useMemo(listaSemestres, []);
   const [clave, setClave] = useState(semestres[0]);
   const [filtro, setFiltro] = useState("");
+  const [orden, setOrden] = useState("nombre");
+  const [asc, setAsc] = useState(true);
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [err, setErr] = useState("");
@@ -265,7 +285,20 @@ export default function ReporteSemestralRH({ usuarios = [] }) {
     return () => { vivo = false; };
   }, [sem]);
 
-  const personas = useMemo(() => (datos ? armar(usuarios, datos.ch, datos.pe, sem, filtro) : []), [datos, usuarios, sem, filtro]);
+  const personas = useMemo(() => (datos ? ordenar(armar(usuarios, datos.ch, datos.pe, sem, filtro), orden, asc) : []),
+    [datos, usuarios, sem, filtro, orden, asc]);
+  /* Nombre: A→Z primero; números: de mayor a menor primero. Otro clic invierte. */
+  const elegirOrden = (o) => {
+    if (o === orden) setAsc(!asc);
+    else { setOrden(o); setAsc(o === "nombre"); }
+  };
+  const Encab = ({ o, children, className = "px-2 py-2" }) => (
+    <th className={className}>
+      <button onClick={() => elegirOrden(o)} className={`inline-flex items-center gap-1 uppercase hover:text-slate-800 ${orden === o ? "text-[#1a2340] font-bold" : ""}`}>
+        {children}{orden === o && <span aria-hidden>{asc ? "▲" : "▼"}</span>}
+      </button>
+    </th>
+  );
   const elaboro = nombreCon(usuarios.find((u) => u.rol === "jefe_rh" && u.activo !== false));
 
   const descargar = async () => {
@@ -290,7 +323,7 @@ export default function ReporteSemestralRH({ usuarios = [] }) {
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" value={clave} onChange={(e) => setClave(e.target.value)}>
             {semestres.map((c) => <option key={c} value={c}>{semestre(c).nombre}</option>)}
           </select>
@@ -299,6 +332,16 @@ export default function ReporteSemestralRH({ usuarios = [] }) {
             <option value="docente">Solo docentes</option>
             <option value="personal_administrativo">Solo personal administrativo</option>
           </select>
+          <div className="flex gap-2 min-w-0">
+            <select className="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" value={orden}
+              onChange={(e) => { setOrden(e.target.value); setAsc(e.target.value === "nombre"); }} aria-label="Ordenar por">
+              {ORDENES.map(([v, t]) => <option key={v} value={v}>Ordenar por: {t}</option>)}
+            </select>
+            <button onClick={() => setAsc(!asc)} title={asc ? "Ascendente" : "Descendente"}
+              className="shrink-0 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white hover:bg-slate-50">
+              {orden === "nombre" ? (asc ? "A→Z" : "Z→A") : (asc ? "Menor→mayor" : "Mayor→menor")}
+            </button>
+          </div>
         </div>
       </Card>
 
@@ -328,8 +371,8 @@ export default function ReporteSemestralRH({ usuarios = [] }) {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
                 <tr>
-                  <th className="text-left px-4 py-2">Trabajador</th><th className="px-2 py-2">Días</th><th className="px-2 py-2">Horas</th>
-                  <th className="px-2 py-2">Puntuales</th><th className="px-2 py-2">Retardos</th><th className="px-2 py-2">Puntualidad</th>
+                  <Encab o="nombre" className="text-left px-4 py-2">Trabajador</Encab><Encab o="dias">Días</Encab><Encab o="horas">Horas</Encab>
+                  <Encab o="puntuales">Puntuales</Encab><Encab o="retardos">Retardos</Encab><Encab o="puntualidad">Puntualidad</Encab>
                 </tr>
               </thead>
               <tbody>
