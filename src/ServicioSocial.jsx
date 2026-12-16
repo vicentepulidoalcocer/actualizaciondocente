@@ -18,6 +18,7 @@ import {
   ChevronLeft, AlertTriangle, Trash2, GraduationCap, X,
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { LUGARES_SS, PROGRAMAS_SS, nombrePrograma, lugarDe } from "./lib/servicioSocial";
 
 const btnPrim = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a2340] text-white text-sm font-semibold hover:bg-[#26305a] transition disabled:opacity-50";
 const btnSec = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition disabled:opacity-50";
@@ -191,7 +192,7 @@ function ListaAlumnos({ alumnos, docs, abrir, irInscribir }) {
           <button key={a.matricula} onClick={() => abrir(a.matricula)} className="w-full text-left px-4 py-3 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold break-words">{a.nombre}</div>
-              <div className="text-xs text-slate-500">{grupoDe(a)}{a.institucion ? ` · ${a.institucion}` : ""}</div>
+              <div className="text-xs text-slate-500">{grupoDe(a)} · {a.lugar ? `${lugarDe(a)} · Programa ${a.programa}` : <span className="text-amber-600">aún no elige lugar ni programa</span>}</div>
             </div>
             <div className="sm:w-56 shrink-0">
               <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
@@ -238,9 +239,12 @@ function Inscribir({ inscritos, user, listo }) {
     .filter((a) => !q || a.nombre.toLowerCase().includes(q.toLowerCase()));
   const alternar = (m) => setSel((s) => { const n = new Set(s); n.has(m) ? n.delete(m) : n.add(m); return n; });
 
-  const guardar = async () => {
+  const pendientesGrupo = grupo ? (catalogo || []).filter((a) => grupoDe(a) === grupo && !ya.has(a.matricula)) : [];
+
+  const guardar = async (soloEstos) => {
+    const elegir = soloEstos ? new Set(soloEstos.map((a) => a.matricula)) : sel;
     setGuardando(true); setErr("");
-    const filas = (catalogo || []).filter((a) => sel.has(a.matricula)).map((a) => ({
+    const filas = (catalogo || []).filter((a) => elegir.has(a.matricula)).map((a) => ({
       matricula: a.matricula, nombre: a.nombre, grupo: a.grupo, semestre: a.semestre, creado_por: user.id, activo: true,
     }));
     const { error } = await supabase.from("ss_alumnos").upsert(filas, { onConflict: "matricula" });
@@ -261,11 +265,26 @@ function Inscribir({ inscritos, user, listo }) {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input className={inputCls + " !mt-0 pl-9"} placeholder="Buscar por apellido o nombre" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <button className={btnPrim} disabled={!sel.size || guardando} onClick={guardar}>
+        <button className={btnPrim} disabled={!sel.size || guardando} onClick={() => guardar()}>
           {guardando ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
           Inscribir {sel.size || ""}
         </button>
       </Card>
+      {grupo && (
+        <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 bg-sky-50/60 border-sky-200">
+          <span className="text-sm flex-1">
+            {pendientesGrupo.length
+              ? <>Grupo <b>{grupo}</b>: {pendientesGrupo.length} alumno(s) sin inscribir.</>
+              : <>Todo el grupo <b>{grupo}</b> ya está inscrito.</>}
+          </span>
+          {pendientesGrupo.length > 0 && (
+            <button className={btnPrim + " !py-2"} disabled={guardando}
+              onClick={() => { if (window.confirm(`¿Inscribir a los ${pendientesGrupo.length} alumnos del grupo ${grupo} en servicio social?`)) guardar(pendientesGrupo); }}>
+              {guardando ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}Inscribir todo el grupo {grupo}
+            </button>
+          )}
+        </Card>
+      )}
       {err && <Card className="p-3 text-sm text-rose-700 bg-rose-50 border-rose-200">{err}</Card>}
       {!catalogo ? (
         <Card className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><Loader2 size={16} className="animate-spin" />Consultando el padrón…</Card>
@@ -419,9 +438,13 @@ function DetalleAlumno({ alumno, docs, user, volver, recargar }) {
   };
   const guardarAjustes = async () => {
     const n = Number(ajustes.num_informes);
+    if (ajustes.lugar === "Otro" && ajustes.lugar_otro.trim().length < 3) { setErr("Escribe el nombre del lugar."); return; }
     if (!(n >= 1 && n <= 12)) { setErr("El número de informes debe estar entre 1 y 12."); return; }
     const { error } = await supabase.from("ss_alumnos").update({
-      num_informes: n, institucion: ajustes.institucion.trim(), activo: ajustes.activo,
+      num_informes: n, activo: ajustes.activo,
+      lugar: ajustes.lugar || null, programa: ajustes.programa || null,
+      lugar_otro: ajustes.lugar === "Otro" ? ajustes.lugar_otro.trim() : "",
+      institucion: ajustes.lugar === "Otro" ? ajustes.lugar_otro.trim() : (ajustes.lugar || ""),
     }).eq("matricula", alumno.matricula);
     if (error) { setErr(error.message); return; }
     setAjustes(null); recargar();
@@ -462,11 +485,16 @@ function DetalleAlumno({ alumno, docs, user, volver, recargar }) {
         <div className="flex flex-col sm:flex-row sm:items-start gap-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-bold text-lg break-words" style={{ fontFamily: "'Archivo', sans-serif" }}>{alumno.nombre}</h3>
-            <p className="text-sm text-slate-500">{grupoDe(alumno)} · Matrícula {alumno.matricula}{alumno.institucion ? ` · ${alumno.institucion}` : ""}</p>
+            <p className="text-sm text-slate-500">{grupoDe(alumno)} · Matrícula {alumno.matricula}</p>
+            <p className="text-sm text-slate-600 mt-1">
+              {alumno.lugar
+                ? <><b>{lugarDe(alumno)}</b> · Programa {alumno.programa} – {nombrePrograma(alumno.programa)}</>
+                : <span className="text-amber-700">El alumno aún no elige lugar ni programa en su portal.</span>}
+            </p>
             {!alumno.activo && <p className="text-xs font-bold text-rose-600 mt-1">DADO DE BAJA del servicio social</p>}
           </div>
           <div className="flex gap-2 shrink-0">
-            <button className={btnSec + " !px-3 !py-1.5"} onClick={() => setAjustes({ num_informes: alumno.num_informes, institucion: alumno.institucion || "", activo: alumno.activo })}>Ajustes</button>
+            <button className={btnSec + " !px-3 !py-1.5"} onClick={() => setAjustes({ num_informes: alumno.num_informes, lugar: alumno.lugar || "", lugar_otro: alumno.lugar_otro || "", programa: alumno.programa || "", activo: alumno.activo })}>Ajustes</button>
           </div>
         </div>
         <div>
@@ -479,8 +507,20 @@ function DetalleAlumno({ alumno, docs, user, volver, recargar }) {
         <Card className="p-5 space-y-3">
           <h4 className="font-bold text-sm">Ajustes del trámite</h4>
           <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block"><span className="text-xs font-semibold text-slate-600">Institución donde lo realiza</span>
-              <input className={inputCls} maxLength={200} value={ajustes.institucion} onChange={(e) => setAjustes({ ...ajustes, institucion: e.target.value })} /></label>
+            <label className="block"><span className="text-xs font-semibold text-slate-600">Lugar donde lo realiza</span>
+              <select className={inputCls} value={ajustes.lugar} onChange={(e) => setAjustes({ ...ajustes, lugar: e.target.value })}>
+                <option value="">— Sin elegir —</option>
+                {LUGARES_SS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </select></label>
+            {ajustes.lugar === "Otro" && (
+              <label className="block"><span className="text-xs font-semibold text-slate-600">Nombre del lugar</span>
+                <input className={inputCls} maxLength={150} value={ajustes.lugar_otro} onChange={(e) => setAjustes({ ...ajustes, lugar_otro: e.target.value })} /></label>
+            )}
+            <label className="block sm:col-span-2"><span className="text-xs font-semibold text-slate-600">Programa</span>
+              <select className={inputCls} value={ajustes.programa} onChange={(e) => setAjustes({ ...ajustes, programa: e.target.value })}>
+                <option value="">— Sin elegir —</option>
+                {PROGRAMAS_SS.map(([k, t]) => <option key={k} value={k}>{k} · {t}</option>)}
+              </select></label>
             <label className="block"><span className="text-xs font-semibold text-slate-600">Número de informes mensuales</span>
               <input type="number" min={1} max={12} className={inputCls} value={ajustes.num_informes} onChange={(e) => setAjustes({ ...ajustes, num_informes: e.target.value })} /></label>
           </div>
@@ -619,7 +659,86 @@ export function ResumenServicioSocial({ irA }) {
           </Card>
         ))}
       </div>
+      <EstadisticasSS activos={activos} />
       {irA && <div className="text-right"><button onClick={() => irA("servicio_social")} className="text-sm font-semibold text-[#1a2340] hover:underline">Ir a Servicio Social →</button></div>}
+    </div>
+  );
+}
+
+/* Estadísticas: por lugar, por programa y avance por grupo (solo activos) */
+function EstadisticasSS({ activos }) {
+  if (!activos.length) return null;
+  const contar = (f) => {
+    const m = new Map();
+    activos.forEach((x) => { const k = f(x.a); m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const porLugar = contar((a) => a.lugar ? lugarDe(a) : "Sin elegir");
+  const porPrograma = contar((a) => a.programa || "Sin elegir");
+  const grupos = new Map();
+  activos.forEach(({ a, s }) => {
+    const g = grupoDe(a);
+    const v = grupos.get(g) || { n: 0, suma: 0, terminados: 0, sinElegir: 0 };
+    v.n++; v.suma += s.aprobados / s.total; if (s.terminado) v.terminados++; if (!a.lugar) v.sinElegir++;
+    grupos.set(g, v);
+  });
+  const filasGrupo = [...grupos.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const Barras = ({ titulo, filas, etiqueta }) => {
+    const max = Math.max(...filas.map(([, v]) => v));
+    return (
+      <Card className="p-4">
+        <h3 className="font-bold text-sm mb-3">{titulo}</h3>
+        <div className="space-y-2.5">
+          {filas.map(([k, v]) => (
+            <div key={k}>
+              <div className="flex justify-between gap-2 text-xs mb-1">
+                <span className={`min-w-0 break-words ${k === "Sin elegir" ? "text-amber-700" : "text-slate-700"}`}>{etiqueta(k)}</span>
+                <span className="font-bold shrink-0">{v}</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className={`h-full ${k === "Sin elegir" ? "bg-amber-400" : "bg-[#1a2340]"}`} style={{ width: `${(100 * v) / max}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  };
+  return (
+    <div className="space-y-4">
+      <div className="grid lg:grid-cols-2 gap-4 [&>*]:min-w-0">
+        <Barras titulo="Alumnos por lugar" filas={porLugar} etiqueta={(k) => k} />
+        <Barras titulo="Alumnos por programa" filas={porPrograma} etiqueta={(k) => k === "Sin elegir" ? k : `${k} · ${nombrePrograma(k)}`} />
+      </div>
+      <Card className="p-4">
+        <h3 className="font-bold text-sm mb-3">Avance por grupo</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-[11px] uppercase text-slate-400">
+              <tr><th className="text-left py-1.5">Grupo</th><th className="py-1.5">Alumnos</th><th className="text-left py-1.5 pl-3 w-1/2">Avance promedio</th><th className="py-1.5">Terminados</th><th className="py-1.5">Sin elegir lugar</th></tr>
+            </thead>
+            <tbody>
+              {filasGrupo.map(([g, v]) => {
+                const pct = Math.round((100 * v.suma) / v.n);
+                return (
+                  <tr key={g} className="border-t border-slate-100">
+                    <td className="py-2 font-semibold">{g}</td>
+                    <td className="py-2 text-center">{v.n}</td>
+                    <td className="py-2 pl-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden min-w-[60px]"><div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
+                        <span className="text-xs font-bold w-9 text-right">{pct}%</span>
+                      </div>
+                    </td>
+                    <td className="py-2 text-center">{v.terminados}</td>
+                    <td className={`py-2 text-center ${v.sinElegir ? "text-amber-600 font-semibold" : ""}`}>{v.sinElegir}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 }
