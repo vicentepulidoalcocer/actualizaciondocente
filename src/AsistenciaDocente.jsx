@@ -21,6 +21,7 @@ import { supabase } from "./lib/supabase";
 import { guardarArchivo, leerArchivo, eliminarArchivo, MAX_FILE_B64 } from "./lib/nube";
 import { TIPOS_PERMISO, detallePermiso, textoPermiso, fechaLarga } from "./lib/permisos";
 const ReporteMensualRH = React.lazy(() => import("./ReporteMensualRH"));
+const ReporteSemestralRH = React.lazy(() => import("./ReporteSemestralRH"));
 
 /* ---------------- utilidades de fecha y tiempo ---------------- */
 
@@ -184,7 +185,7 @@ export default function AsistenciaDocente({ user, usuarios = [] }) {
       {esRH && (
         <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit flex-wrap">
           {[["personal", "Todo el personal"], ["firmas", "Firmas"], ["permisos", "Permisos"],
-            ["reporte", "Reporte mensual"], ["cargar", "Cargar semana"], ["vinculos", "Vinculación"]].map(([id, txt]) => (
+            ["reporte", "Reporte mensual"], ["semestral", "Reporte semestral"], ["cargar", "Cargar semana"], ["vinculos", "Vinculación"]].map(([id, txt]) => (
             <button key={id} onClick={() => setTab(id)}
               className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
                 tab === id ? "bg-white shadow-sm text-[#1a2340]" : "text-slate-500 hover:text-slate-700"}`}>
@@ -202,6 +203,11 @@ export default function AsistenciaDocente({ user, usuarios = [] }) {
       {esRH && tab === "reporte" && (
         <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}>
           <ReporteMensualRH usuarios={usuarios} />
+        </React.Suspense>
+      )}
+      {esRH && tab === "semestral" && (
+        <React.Suspense fallback={<Card className="p-8 text-center text-slate-400 text-sm">Cargando…</Card>}>
+          <ReporteSemestralRH usuarios={usuarios} />
         </React.Suspense>
       )}
       {esRH && tab === "cargar" && <CargarSemana user={user} usuarios={usuarios} />}

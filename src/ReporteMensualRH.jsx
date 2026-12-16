@@ -20,15 +20,15 @@ import { textoPermiso, fechaCorta as fechaCortaPermiso } from "./lib/permisos";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
   "septiembre", "octubre", "noviembre", "diciembre"];
 const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-const ROLES_QUE_CHECAN = ["docente", "personal_administrativo"];
+export const ROLES_QUE_CHECAN = ["docente", "personal_administrativo"];
 
 const Card = ({ children, className = "", ...r }) => (
   <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm ${className}`} {...r}>{children}</div>
 );
 
-const pad = (n) => String(n).padStart(2, "0");
-const hhmm = (t) => (t ? String(t).slice(0, 5) : "");
-const horas = (seg) => {
+export const pad = (n) => String(n).padStart(2, "0");
+export const hhmm = (t) => (t ? String(t).slice(0, 5) : "");
+export const horas = (seg) => {
   if (!seg) return "";
   const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60);
   return `${h}:${pad(m)}`;
@@ -38,7 +38,7 @@ const fechaCorta = (iso) => {
   const f = new Date(a, m - 1, d);
   return `${DIAS_CORTOS[f.getDay()]} ${pad(d)}`;
 };
-const nombreCon = (u) => [u?.tratamiento, u?.nombre].filter(Boolean).join(" ");
+export const nombreCon = (u) => [u?.tratamiento, u?.nombre].filter(Boolean).join(" ");
 /* El checador entrega algunas notas en inglés */
 const NOTAS = { late: "Retardo", "early leave": "Salida anticipada", holiday: "Día inhábil" };
 /* Notas del checador que no se escriben en el reporte */
@@ -51,7 +51,7 @@ const traduceNota = (n) => {
 };
 
 /* Todas las filas de una consulta, en páginas de 1000 */
-async function todas(consulta) {
+export async function todas(consulta) {
   const salida = [];
   for (let desde = 0; ; desde += 1000) {
     const { data, error } = await consulta().range(desde, desde + 999);
@@ -113,7 +113,7 @@ function armar(usuarios, checadas, permisos, soloId) {
     });
 }
 
-async function logoPNG() {
+export async function logoPNG() {
   try {
     const r = await fetch(import.meta.env.BASE_URL + "logo.png");
     if (!r.ok) return null;
