@@ -1,8 +1,8 @@
 /* ================================================================
    REPORTE SEMESTRAL DE ASISTENCIAS (Recursos Humanos)
    ----------------------------------------------------------------
-   Semestres: agosto–enero y febrero–julio. Solo se muestra dentro del
-   módulo de Recursos Humanos (Dirección y RH).
+   Semestres: agosto–enero y febrero–julio. Solo lo ve Dirección
+   (pestaña dentro del módulo de Recursos Humanos).
 
    Solo LEE checadas y permisos (las mismas tablas del reporte
    mensual). No guarda nada. Por trabajador calcula:
